@@ -194,6 +194,16 @@ export type Database = {
       is_any_participant: { Args: { _auction_id: string }; Returns: boolean }
       is_host: { Args: { _auction_id: string }; Returns: boolean }
       is_participant: { Args: { _auction_id: string }; Returns: boolean }
+      lookup_auction_by_code: {
+        Args: { _code: string }
+        Returns: {
+          host_id: string
+          id: string
+          join_code: string
+          name: string
+          status: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
