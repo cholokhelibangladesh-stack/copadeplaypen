@@ -149,31 +149,9 @@ function StatusPill({ status }: { status: string }) {
 
 /* ------- HOST LOBBY ------- */
 function HostLobby({ auction, players, participants, profiles, onChange }: { auction: Auction; players: Player[]; participants: Participant[]; profiles: Record<string, string>; onChange: () => void }) {
-  const [pname, setPname] = useState("");
-  const [base, setBase] = useState("");
-  const [max, setMax] = useState("");
-  const [busy, setBusy] = useState(false);
-
   const approved = participants.filter((p) => p.approved);
   const pending = participants.filter((p) => !p.approved);
 
-  const addPlayer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const b = Number(base), m = Number(max);
-    if (!pname.trim() || !Number.isFinite(b) || !Number.isFinite(m)) return toast.error("Fill all fields");
-    if (m < b) return toast.error("Max must be ≥ base");
-    setBusy(true);
-    const nextPos = (players[players.length - 1]?.position ?? -1) + 1;
-    const { error } = await supabase.from("players").insert({ auction_id: auction.id, name: pname.trim(), base_price: b, max_price: m, position: nextPos });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    setPname(""); setBase(""); setMax("");
-  };
-
-  const removePlayer = async (pid: string) => {
-    if (!confirm("Remove this player?")) return;
-    await supabase.from("players").delete().eq("id", pid);
-  };
 
   const approve = async (pid: string) => {
     const { error } = await supabase.from("participants").update({ approved: true }).eq("id", pid);
