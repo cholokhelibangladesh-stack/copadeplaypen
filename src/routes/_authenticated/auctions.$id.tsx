@@ -387,40 +387,15 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         {canBid && (
           <div className="border border-border bg-card p-6">
             <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {quickIncrements.map((inc) => {
-                const amt = currentPrice + inc;
-                const overCeil = amt > player.max_price;
-                return (
-                  <button
-                    key={inc}
-                    disabled={placing}
-                    onClick={() => placeBid(amt)}
-                    className={`border px-3 py-4 text-center transition ${overCeil ? "border-destructive/40 text-destructive/80 hover:bg-destructive/10" : "border-silver bg-foreground text-background hover:bg-silver"}`}
-                  >
-                    <div className="text-[9px] uppercase tracking-widest opacity-70">+{compactBDT(inc)}</div>
-                    <div className="mt-1 font-mono text-sm font-bold">{compactBDT(amt)}</div>
-                    {overCeil && <div className="mt-1 text-[8px] uppercase">reschedules</div>}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-4 flex gap-2">
-              <input
-                type="number"
-                value={customBid}
-                onChange={(e) => setCustomBid(e.target.value)}
-                placeholder={`Custom bid (>${currentPrice})`}
-                className="flex-1 border border-border bg-input px-3 py-3 text-sm outline-none focus:border-silver"
-              />
-              <button
-                disabled={placing || !customBid}
-                onClick={() => placeBid(Number(customBid))}
-                className="border border-silver bg-foreground px-6 text-xs font-bold uppercase tracking-widest text-background disabled:opacity-50"
-              >
-                Bid
-              </button>
-            </div>
+            <button
+              disabled={placing}
+              onClick={placeBid}
+              className={`mt-4 w-full border px-6 py-6 text-center transition disabled:opacity-50 ${nextBidOverCeiling ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10" : "border-silver bg-foreground text-background hover:bg-silver"}`}
+            >
+              <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
+              <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
+              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Exceeds ceiling — will reschedule</div>}
+            </button>
           </div>
         )}
 
