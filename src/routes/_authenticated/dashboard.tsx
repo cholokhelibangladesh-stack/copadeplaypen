@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT } from "@/lib/format";
+import { SEED_PLAYERS } from "@/lib/players-seed";
 
 type Auction = {
   id: string;
