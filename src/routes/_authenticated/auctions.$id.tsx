@@ -413,6 +413,10 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+
+
 
 
         {/* Bidder controls */}
