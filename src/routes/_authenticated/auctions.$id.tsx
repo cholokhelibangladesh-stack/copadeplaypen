@@ -306,6 +306,18 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
 
+  // 5-second countdown that resets on every new bid (or player change)
+  const COUNTDOWN = 5;
+  const anchor = highestBid?.created_at ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(t);
+  }, []);
+  const anchorMs = anchor ? new Date(anchor).getTime() : null;
+  const secondsLeft = anchorMs ? Math.max(0, COUNTDOWN - Math.floor((now - anchorMs) / 1000)) : COUNTDOWN;
+  const countdownActive = anchorMs !== null;
+
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
   const placeBid = async (amount: number) => {
