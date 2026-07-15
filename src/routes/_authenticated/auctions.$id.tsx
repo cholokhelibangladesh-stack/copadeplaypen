@@ -306,6 +306,18 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
 
+  // 5-second countdown that resets on every new bid (or player change)
+  const COUNTDOWN = 5;
+  const anchor = highestBid?.created_at ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(t);
+  }, []);
+  const anchorMs = anchor ? new Date(anchor).getTime() : null;
+  const secondsLeft = anchorMs ? Math.max(0, COUNTDOWN - Math.floor((now - anchorMs) / 1000)) : COUNTDOWN;
+  const countdownActive = anchorMs !== null;
+
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
   const placeBid = async (amount: number) => {
@@ -381,17 +393,31 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 <p className="mt-1 font-mono text-lg text-silver">{formatBDT(player.max_price)}</p>
               </div>
             </div>
-            <div className="mt-10 border-t border-silver/20 pt-6">
-              <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Highest Bid</p>
-              <p className="display mt-2 text-5xl md:text-7xl text-chrome">{formatBDT(currentPrice)}</p>
-              {highestBid && (
-                <p className="mt-2 font-mono text-xs uppercase tracking-widest text-silver">
-                  → {profiles[highestBid.user_id] ?? "bidder"}
+            <div className="mt-10 border-t border-silver/20 pt-6 flex items-end justify-between gap-6">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Highest Bid</p>
+                <p className="display mt-2 text-5xl md:text-7xl text-chrome">{formatBDT(currentPrice)}</p>
+                {highestBid && (
+                  <p className="mt-2 font-mono text-xs uppercase tracking-widest text-silver">
+                    → {profiles[highestBid.user_id] ?? "bidder"}
+                  </p>
+                )}
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Countdown</p>
+                <p className={`display mt-2 text-6xl md:text-7xl tabular-nums transition-colors ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`}>
+                  {countdownActive ? secondsLeft : COUNTDOWN}
                 </p>
-              )}
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
+                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "Resets on next bid") : "Awaiting first bid"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
+
+
+
 
         {/* Bidder controls */}
         {canBid && (
