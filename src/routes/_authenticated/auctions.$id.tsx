@@ -393,17 +393,27 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 <p className="mt-1 font-mono text-lg text-silver">{formatBDT(player.max_price)}</p>
               </div>
             </div>
-            <div className="mt-10 border-t border-silver/20 pt-6">
-              <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Highest Bid</p>
-              <p className="display mt-2 text-5xl md:text-7xl text-chrome">{formatBDT(currentPrice)}</p>
-              {highestBid && (
-                <p className="mt-2 font-mono text-xs uppercase tracking-widest text-silver">
-                  → {profiles[highestBid.user_id] ?? "bidder"}
+            <div className="mt-10 border-t border-silver/20 pt-6 flex items-end justify-between gap-6">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Highest Bid</p>
+                <p className="display mt-2 text-5xl md:text-7xl text-chrome">{formatBDT(currentPrice)}</p>
+                {highestBid && (
+                  <p className="mt-2 font-mono text-xs uppercase tracking-widest text-silver">
+                    → {profiles[highestBid.user_id] ?? "bidder"}
+                  </p>
+                )}
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Countdown</p>
+                <p className={`display mt-2 text-6xl md:text-7xl tabular-nums transition-colors ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`}>
+                  {countdownActive ? secondsLeft : COUNTDOWN}
                 </p>
-              )}
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
+                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "Resets on next bid") : "Awaiting first bid"}
+                </p>
+              </div>
             </div>
-          </div>
-        </div>
+
 
         {/* Bidder controls */}
         {canBid && (
