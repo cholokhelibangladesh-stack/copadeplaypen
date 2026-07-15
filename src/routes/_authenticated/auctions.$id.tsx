@@ -290,11 +290,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
-  const placeBid = async (amount: number) => {
-    if (amount <= currentPrice) return toast.error("Bid must exceed current price");
+  const placeBid = async () => {
+    const amount = currentPrice + BID_INCREMENT;
     if (amount > player.max_price) {
-      // Exceed ceiling → reschedule
-      if (!confirm(`৳${amount.toLocaleString("en-IN")} exceeds ceiling. Reschedule ${player.name} to end of list?`)) return;
+      // Exceeded ceiling → no one wins, reschedule to end of list
+      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
       await reschedulePlayer();
       return;
     }
@@ -302,18 +302,15 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
     setPlacing(false);
     if (error) toast.error(error.message);
-    else setCustomBid("");
   };
 
   const reschedulePlayer = async () => {
     const maxPos = Math.max(...players.map((p) => p.position));
     await supabase.from("players").update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 }).eq("id", player.id);
-    // Also delete bids on this player for a clean restart
     await supabase.from("bids").delete().eq("player_id", player.id);
     const next = nextPending();
     if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
-    toast.success(`${player.name} rescheduled`);
   };
 
   const soldPlayer = async () => {
@@ -333,11 +330,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
   };
 
-  const quickIncrements = [
-    Math.max(50, Math.round(currentPrice * 0.1 / 50) * 50) || 50,
-    Math.max(100, Math.round(currentPrice * 0.2 / 100) * 100) || 100,
-    Math.max(500, Math.round(currentPrice * 0.5 / 500) * 500) || 500,
-  ];
+  const nextBid = currentPrice + BID_INCREMENT;
+  const nextBidOverCeiling = nextBid > player.max_price;
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
