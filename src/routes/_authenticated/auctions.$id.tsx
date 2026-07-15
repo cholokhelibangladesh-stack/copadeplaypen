@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
-import { Check, X, Play, Gavel, SkipForward, Plus, Trash2, Copy, ChevronRight } from "lucide-react";
+import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight } from "lucide-react";
+import { BID_INCREMENT } from "@/lib/players-seed";
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
@@ -148,31 +149,9 @@ function StatusPill({ status }: { status: string }) {
 
 /* ------- HOST LOBBY ------- */
 function HostLobby({ auction, players, participants, profiles, onChange }: { auction: Auction; players: Player[]; participants: Participant[]; profiles: Record<string, string>; onChange: () => void }) {
-  const [pname, setPname] = useState("");
-  const [base, setBase] = useState("");
-  const [max, setMax] = useState("");
-  const [busy, setBusy] = useState(false);
-
   const approved = participants.filter((p) => p.approved);
   const pending = participants.filter((p) => !p.approved);
 
-  const addPlayer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const b = Number(base), m = Number(max);
-    if (!pname.trim() || !Number.isFinite(b) || !Number.isFinite(m)) return toast.error("Fill all fields");
-    if (m < b) return toast.error("Max must be ≥ base");
-    setBusy(true);
-    const nextPos = (players[players.length - 1]?.position ?? -1) + 1;
-    const { error } = await supabase.from("players").insert({ auction_id: auction.id, name: pname.trim(), base_price: b, max_price: m, position: nextPos });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    setPname(""); setBase(""); setMax("");
-  };
-
-  const removePlayer = async (pid: string) => {
-    if (!confirm("Remove this player?")) return;
-    await supabase.from("players").delete().eq("id", pid);
-  };
 
   const approve = async (pid: string) => {
     const { error } = await supabase.from("participants").update({ approved: true }).eq("id", pid);
@@ -248,14 +227,8 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
           <p className="font-mono text-[10px] text-silver-dim">§ ROSTER</p>
           <h3 className="display mt-1 text-2xl">Players</h3>
         </div>
-        <form onSubmit={addPlayer} className="grid gap-2 border-b border-border p-5 md:grid-cols-[1fr_120px_120px_auto]">
-          <input value={pname} onChange={(e) => setPname(e.target.value)} placeholder="Player name" className="border border-border bg-input px-3 py-2 text-sm outline-none focus:border-silver" />
-          <input value={base} onChange={(e) => setBase(e.target.value)} type="number" placeholder="Base ৳" className="border border-border bg-input px-3 py-2 text-sm outline-none focus:border-silver" />
-          <input value={max} onChange={(e) => setMax(e.target.value)} type="number" placeholder="Max ৳" className="border border-border bg-input px-3 py-2 text-sm outline-none focus:border-silver" />
-          <button disabled={busy} className="flex items-center justify-center gap-1 border border-silver bg-foreground px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-background disabled:opacity-50"><Plus size={12}/>Add</button>
-        </form>
         {players.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">Add players to auction.</p>
+          <p className="p-8 text-center text-sm text-muted-foreground">No players in this auction.</p>
         ) : (
           <ul className="max-h-[500px] overflow-y-auto">
             {[...players].sort((a, b) => a.position - b.position).map((p, i) => (
@@ -265,10 +238,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
                   <span className="display text-lg">{p.name}</span>
                   {p.reschedule_count > 0 && <span className="font-mono text-[9px] text-silver-dim">×{p.reschedule_count} rescheduled</span>}
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-mono text-xs text-silver-dim">{compactBDT(p.base_price)} → {compactBDT(p.max_price)}</span>
-                  <button onClick={() => removePlayer(p.id)} className="text-muted-foreground hover:text-destructive"><Trash2 size={14}/></button>
-                </div>
+                <span className="font-mono text-xs text-silver-dim">{compactBDT(p.base_price)} → {compactBDT(p.max_price)}</span>
               </li>
             ))}
           </ul>
@@ -301,7 +271,6 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 }) {
   const highestBid = bids.length > 0 ? bids.reduce((a, b) => (a.amount > b.amount ? a : b)) : null;
   const currentPrice = highestBid?.amount ?? player.base_price;
-  const [customBid, setCustomBid] = useState("");
   const [placing, setPlacing] = useState(false);
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
@@ -320,11 +289,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
-  const placeBid = async (amount: number) => {
-    if (amount <= currentPrice) return toast.error("Bid must exceed current price");
+  const placeBid = async () => {
+    const amount = currentPrice + BID_INCREMENT;
     if (amount > player.max_price) {
-      // Exceed ceiling → reschedule
-      if (!confirm(`৳${amount.toLocaleString("en-IN")} exceeds ceiling. Reschedule ${player.name} to end of list?`)) return;
+      // Exceeded ceiling → no one wins, reschedule to end of list
+      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
       await reschedulePlayer();
       return;
     }
@@ -332,18 +301,15 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
     setPlacing(false);
     if (error) toast.error(error.message);
-    else setCustomBid("");
   };
 
   const reschedulePlayer = async () => {
     const maxPos = Math.max(...players.map((p) => p.position));
     await supabase.from("players").update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 }).eq("id", player.id);
-    // Also delete bids on this player for a clean restart
     await supabase.from("bids").delete().eq("player_id", player.id);
     const next = nextPending();
     if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
-    toast.success(`${player.name} rescheduled`);
   };
 
   const soldPlayer = async () => {
@@ -363,11 +329,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
   };
 
-  const quickIncrements = [
-    Math.max(50, Math.round(currentPrice * 0.1 / 50) * 50) || 50,
-    Math.max(100, Math.round(currentPrice * 0.2 / 100) * 100) || 100,
-    Math.max(500, Math.round(currentPrice * 0.5 / 500) * 500) || 500,
-  ];
+  const nextBid = currentPrice + BID_INCREMENT;
+  const nextBidOverCeiling = nextBid > player.max_price;
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
@@ -423,40 +386,15 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         {canBid && (
           <div className="border border-border bg-card p-6">
             <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {quickIncrements.map((inc) => {
-                const amt = currentPrice + inc;
-                const overCeil = amt > player.max_price;
-                return (
-                  <button
-                    key={inc}
-                    disabled={placing}
-                    onClick={() => placeBid(amt)}
-                    className={`border px-3 py-4 text-center transition ${overCeil ? "border-destructive/40 text-destructive/80 hover:bg-destructive/10" : "border-silver bg-foreground text-background hover:bg-silver"}`}
-                  >
-                    <div className="text-[9px] uppercase tracking-widest opacity-70">+{compactBDT(inc)}</div>
-                    <div className="mt-1 font-mono text-sm font-bold">{compactBDT(amt)}</div>
-                    {overCeil && <div className="mt-1 text-[8px] uppercase">reschedules</div>}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-4 flex gap-2">
-              <input
-                type="number"
-                value={customBid}
-                onChange={(e) => setCustomBid(e.target.value)}
-                placeholder={`Custom bid (>${currentPrice})`}
-                className="flex-1 border border-border bg-input px-3 py-3 text-sm outline-none focus:border-silver"
-              />
-              <button
-                disabled={placing || !customBid}
-                onClick={() => placeBid(Number(customBid))}
-                className="border border-silver bg-foreground px-6 text-xs font-bold uppercase tracking-widest text-background disabled:opacity-50"
-              >
-                Bid
-              </button>
-            </div>
+            <button
+              disabled={placing}
+              onClick={placeBid}
+              className={`mt-4 w-full border px-6 py-6 text-center transition disabled:opacity-50 ${nextBidOverCeiling ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10" : "border-silver bg-foreground text-background hover:bg-silver"}`}
+            >
+              <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
+              <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
+              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Exceeds ceiling — will reschedule</div>}
+            </button>
           </div>
         )}
 
