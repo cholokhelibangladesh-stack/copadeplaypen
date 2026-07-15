@@ -95,7 +95,7 @@ function Dashboard() {
           <form onSubmit={createAuction} className="bg-background p-8">
             <p className="font-mono text-xs text-silver-dim">§ HOST</p>
             <h2 className="display mt-4 text-4xl">Open a room</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Create a new auction. You'll add players next.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Create a new auction. Your player list loads automatically.</p>
             <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Auction name" className="mt-6 w-full border border-border bg-input px-3 py-3 text-sm outline-none focus:border-silver" />
             <button disabled={loading} className="mt-4 w-full border border-silver bg-foreground px-4 py-3 text-xs font-bold uppercase tracking-[0.25em] text-background disabled:opacity-50">Create Auction →</button>
           </form>
