@@ -227,14 +227,8 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
           <p className="font-mono text-[10px] text-silver-dim">§ ROSTER</p>
           <h3 className="display mt-1 text-2xl">Players</h3>
         </div>
-        <form onSubmit={addPlayer} className="grid gap-2 border-b border-border p-5 md:grid-cols-[1fr_120px_120px_auto]">
-          <input value={pname} onChange={(e) => setPname(e.target.value)} placeholder="Player name" className="border border-border bg-input px-3 py-2 text-sm outline-none focus:border-silver" />
-          <input value={base} onChange={(e) => setBase(e.target.value)} type="number" placeholder="Base ৳" className="border border-border bg-input px-3 py-2 text-sm outline-none focus:border-silver" />
-          <input value={max} onChange={(e) => setMax(e.target.value)} type="number" placeholder="Max ৳" className="border border-border bg-input px-3 py-2 text-sm outline-none focus:border-silver" />
-          <button disabled={busy} className="flex items-center justify-center gap-1 border border-silver bg-foreground px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-background disabled:opacity-50"><Plus size={12}/>Add</button>
-        </form>
         {players.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">Add players to auction.</p>
+          <p className="p-8 text-center text-sm text-muted-foreground">No players in this auction.</p>
         ) : (
           <ul className="max-h-[500px] overflow-y-auto">
             {[...players].sort((a, b) => a.position - b.position).map((p, i) => (
@@ -244,10 +238,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
                   <span className="display text-lg">{p.name}</span>
                   {p.reschedule_count > 0 && <span className="font-mono text-[9px] text-silver-dim">×{p.reschedule_count} rescheduled</span>}
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-mono text-xs text-silver-dim">{compactBDT(p.base_price)} → {compactBDT(p.max_price)}</span>
-                  <button onClick={() => removePlayer(p.id)} className="text-muted-foreground hover:text-destructive"><Trash2 size={14}/></button>
-                </div>
+                <span className="font-mono text-xs text-silver-dim">{compactBDT(p.base_price)} → {compactBDT(p.max_price)}</span>
               </li>
             ))}
           </ul>
