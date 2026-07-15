@@ -48,8 +48,11 @@ function Dashboard() {
     if (!newName.trim()) return;
     setLoading(true);
     const { data, error } = await supabase.from("auctions").insert({ name: newName.trim(), host_id: userId }).select().single();
+    if (error || !data) { setLoading(false); return toast.error(error?.message ?? "Failed"); }
+    const rows = SEED_PLAYERS.map((p, i) => ({ auction_id: data.id, name: p.name, base_price: p.base_price, max_price: p.max_price, position: i }));
+    const { error: e2 } = await supabase.from("players").insert(rows);
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (e2) return toast.error(e2.message);
     setNewName("");
     navigate({ to: "/auctions/$id", params: { id: data.id } });
   };
