@@ -62,7 +62,8 @@ function Dashboard() {
     const code = joinCode.trim().toUpperCase();
     if (!code) return;
     setLoading(true);
-    const { data: a, error: e1 } = await supabase.from("auctions").select("*").eq("join_code", code).maybeSingle();
+    const { data: rows, error: e1 } = await supabase.rpc("lookup_auction_by_code", { _code: code });
+    const a = Array.isArray(rows) ? rows[0] : null;
     if (e1 || !a) { setLoading(false); return toast.error("Invalid code"); }
     if (a.host_id === userId) { setLoading(false); navigate({ to: "/auctions/$id", params: { id: a.id } }); return; }
     const { error: e2 } = await supabase.from("participants").insert({ auction_id: a.id, user_id: userId });
