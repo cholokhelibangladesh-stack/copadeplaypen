@@ -271,7 +271,6 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 }) {
   const highestBid = bids.length > 0 ? bids.reduce((a, b) => (a.amount > b.amount ? a : b)) : null;
   const currentPrice = highestBid?.amount ?? player.base_price;
-  const [customBid, setCustomBid] = useState("");
   const [placing, setPlacing] = useState(false);
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
