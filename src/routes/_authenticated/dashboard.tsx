@@ -75,44 +75,107 @@ function Dashboard() {
 
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/" }); };
 
+  const totalRooms = hosted.length + joined.length;
+  const liveRooms = [...hosted, ...joined].filter((a) => a.status === "live").length;
+
   return (
     <div className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b border-border px-6 py-5 md:px-12">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/80 px-6 py-4 backdrop-blur md:px-12">
         <Link to="/" className="flex items-center gap-3">
           <div className="h-2 w-2 rounded-full bg-silver" />
-          <span className="text-xs uppercase tracking-[0.3em] text-silver">Copa De Playpen</span>
+          <span className="text-[11px] uppercase tracking-[0.35em] text-silver">Copa De Playpen</span>
         </Link>
         <div className="flex items-center gap-4">
-          <span className="hidden font-mono text-xs uppercase text-muted-foreground md:block">{displayName}</span>
-          <button onClick={signOut} className="border border-border px-3 py-2 text-[10px] uppercase tracking-[0.2em] hover:bg-card">Sign out</button>
+          <span className="hidden font-mono text-[11px] uppercase tracking-widest text-muted-foreground md:block">{displayName}</span>
+          <button onClick={signOut} className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.25em] transition hover:border-silver hover:bg-card">Sign out</button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-12 md:px-12">
-        <p className="text-xs uppercase tracking-[0.4em] text-silver-dim">Welcome back</p>
-        <h1 className="display mt-3 text-6xl md:text-8xl text-chrome">{displayName || "Bidder"}.</h1>
+      <main className="mx-auto max-w-6xl px-6 py-14 md:px-12 md:py-20">
+        {/* Hero */}
+        <section className="grid gap-10 border-b border-border pb-14 md:grid-cols-[1.4fr_1fr] md:items-end">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-silver-dim">Welcome back</p>
+            <h1 className="display mt-4 text-6xl leading-[0.9] text-chrome md:text-8xl">{displayName || "Bidder"}.</h1>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Host a room to run the gavel, or drop a code to join a live floor. Everything moves in real time.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-px border border-border bg-border">
+            <MiniStat label="Rooms" value={totalRooms.toString().padStart(2, "0")} />
+            <MiniStat label="Live now" value={liveRooms.toString().padStart(2, "0")} accent={liveRooms > 0} />
+          </div>
+        </section>
 
-        <div className="mt-16 grid gap-px bg-border md:grid-cols-2">
-          <form onSubmit={createAuction} className="bg-background p-8">
-            <p className="font-mono text-xs text-silver-dim">§ HOST</p>
-            <h2 className="display mt-4 text-4xl">Open a room</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Create a new auction. Your player list loads automatically.</p>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Auction name" className="mt-6 w-full border border-border bg-input px-3 py-3 text-sm outline-none focus:border-silver" />
-            <button disabled={loading} className="mt-4 w-full border border-silver bg-foreground px-4 py-3 text-xs font-bold uppercase tracking-[0.25em] text-background disabled:opacity-50">Create Auction →</button>
-          </form>
+        {/* Actions */}
+        <section className="mt-14">
+          <div className="mb-6 flex items-baseline justify-between">
+            <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-silver-dim">§ Quick actions</p>
+          </div>
+          <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2">
+            <form onSubmit={createAuction} className="flex flex-col bg-card p-8 md:p-10">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center border border-silver bg-foreground text-background text-xs font-bold">H</span>
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-silver">Host</p>
+              </div>
+              <h2 className="display mt-6 text-4xl leading-tight md:text-5xl">Open a room</h2>
+              <p className="mt-3 text-sm text-muted-foreground">Your player list loads automatically. You'll get a 6-char code to share.</p>
+              <div className="mt-auto pt-8">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Room name</label>
+                <input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Draft Night I"
+                  className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                />
+                <button
+                  disabled={loading || !newName.trim()}
+                  className="mt-6 flex w-full items-center justify-center gap-2 border border-silver bg-foreground px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] text-background transition hover:bg-silver disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Create auction <span aria-hidden>→</span>
+                </button>
+              </div>
+            </form>
 
-          <form onSubmit={joinAuction} className="bg-background p-8">
-            <p className="font-mono text-xs text-silver-dim">§ BIDDER</p>
-            <h2 className="display mt-4 text-4xl">Join a room</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Got a code from the host? Enter it to request a seat.</p>
-            <input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="6-CHAR CODE" maxLength={6} className="mt-6 w-full border border-border bg-input px-3 py-3 text-center text-xl font-mono tracking-[0.5em] outline-none focus:border-silver" />
-            <button disabled={loading} className="mt-4 w-full border border-silver bg-transparent px-4 py-3 text-xs font-bold uppercase tracking-[0.25em] hover:bg-foreground hover:text-background disabled:opacity-50">Request to Join →</button>
-          </form>
-        </div>
+            <form onSubmit={joinAuction} className="flex flex-col bg-card p-8 md:p-10">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center border border-border text-silver text-xs font-bold">B</span>
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-silver">Bidder</p>
+              </div>
+              <h2 className="display mt-6 text-4xl leading-tight md:text-5xl">Join a room</h2>
+              <p className="mt-3 text-sm text-muted-foreground">Enter the 6-character code from your host to request a seat at the table.</p>
+              <div className="mt-auto pt-8">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Join code</label>
+                <input
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  placeholder="——————"
+                  maxLength={6}
+                  className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-center font-mono text-2xl tracking-[0.6em] outline-none transition focus:border-silver"
+                />
+                <button
+                  disabled={loading || joinCode.trim().length !== 6}
+                  className="mt-6 flex w-full items-center justify-center gap-2 border border-silver bg-transparent px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] transition hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Request seat <span aria-hidden>→</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
 
         <Section title="Your rooms" tag="§ HOSTING" auctions={hosted} empty="No rooms yet. Open one above." />
         <Section title="Rooms you're in" tag="§ BIDDING" auctions={joined} empty="You haven't joined any auctions yet." />
       </main>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="bg-background px-6 py-5">
+      <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-silver-dim">{label}</p>
+      <p className={`display mt-2 text-4xl ${accent ? "text-chrome" : "text-silver"}`}>{value}</p>
     </div>
   );
 }
@@ -122,26 +185,29 @@ function Section({ title, tag, auctions, empty }: { title: string; tag: string; 
     <section className="mt-20">
       <div className="mb-6 flex items-end justify-between border-b border-border pb-4">
         <div>
-          <p className="font-mono text-xs text-silver-dim">{tag}</p>
-          <h3 className="display mt-2 text-3xl">{title}</h3>
+          <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-silver-dim">{tag}</p>
+          <h3 className="display mt-2 text-3xl md:text-4xl">{title}</h3>
         </div>
         <span className="font-mono text-xs text-silver-dim">{auctions.length.toString().padStart(2, "0")}</span>
       </div>
       {auctions.length === 0 ? (
-        <p className="py-8 text-sm text-muted-foreground">{empty}</p>
+        <p className="py-10 text-sm text-muted-foreground">{empty}</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {auctions.map((a) => (
-            <Link key={a.id} to="/auctions/$id" params={{ id: a.id }} className="group border border-border bg-card p-6 transition-all hover:border-silver hover:bg-card/80 animate-slide-in">
+            <Link key={a.id} to="/auctions/$id" params={{ id: a.id }} className="group relative flex flex-col justify-between border border-border bg-card p-6 transition-all hover:border-silver hover:bg-card/60 animate-slide-in">
               <div className="flex items-start justify-between">
                 <StatusPill status={a.status} />
-                <span className="font-mono text-[10px] uppercase text-silver-dim">{a.join_code}</span>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-silver-dim">{a.join_code}</span>
               </div>
-              <h4 className="display mt-8 text-2xl">{a.name}</h4>
-              <p className="mt-2 font-mono text-[10px] uppercase text-silver-dim">
-                {new Date(a.created_at).toLocaleDateString()}
-              </p>
-              <div className="mt-6 h-px w-8 bg-silver transition-all duration-500 group-hover:w-full" />
+              <h4 className="display mt-10 text-2xl md:text-3xl leading-tight">{a.name}</h4>
+              <div className="mt-6 flex items-center justify-between">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-silver-dim">
+                  {new Date(a.created_at).toLocaleDateString()}
+                </p>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-silver opacity-0 transition group-hover:opacity-100">Enter →</span>
+              </div>
+              <div className="mt-4 h-px w-8 bg-silver transition-all duration-500 group-hover:w-full" />
             </Link>
           ))}
         </div>
