@@ -324,16 +324,24 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
 
-  // 5-second countdown that resets on every new bid (or player change)
+  // 5-second countdown that resets on every new bid (or player change).
+  // Use a client-local anchor (Date.now() when the bid/player arrives) so
+  // server/client clock skew can never inflate the timer.
   const COUNTDOWN = 5;
-  const anchor = highestBid?.created_at ?? null;
   const [now, setNow] = useState(() => Date.now());
+  const [anchorMs, setAnchorMs] = useState<number | null>(null);
+  const lastKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = highestBid ? `bid:${highestBid.id}` : `player:${player.id}`;
+    if (lastKeyRef.current !== key) {
+      lastKeyRef.current = key;
+      setAnchorMs(highestBid ? Date.now() : null);
+    }
+  }, [highestBid?.id, player.id]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, []);
-  const anchorMs = anchor ? new Date(anchor).getTime() : null;
-  // Clamp elapsed to [0, COUNTDOWN] to guard against server/client clock skew
   const elapsed = anchorMs ? Math.min(COUNTDOWN, Math.max(0, (now - anchorMs) / 1000)) : 0;
   const secondsLeft = anchorMs ? Math.max(0, Math.ceil(COUNTDOWN - elapsed)) : COUNTDOWN;
   const progress = anchorMs ? elapsed / COUNTDOWN : 0; // 0 → 1
