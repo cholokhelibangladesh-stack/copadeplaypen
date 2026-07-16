@@ -321,6 +321,20 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     toast.success(`SOLD to ${profiles[highestBid.user_id] ?? "bidder"}`);
   };
 
+  // Auto-sell when countdown hits zero (host-driven to avoid races)
+  const autoFiredRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isHost) return;
+    if (!countdownActive || secondsLeft > 0) return;
+    if (!highestBid) return;
+    const key = `${player.id}:${highestBid.id}`;
+    if (autoFiredRef.current === key) return;
+    autoFiredRef.current = key;
+    soldPlayer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, countdownActive, highestBid?.id, player.id, isHost]);
+
+
   const skipPlayer = async () => {
     if (!confirm(`Skip ${player.name} without selling?`)) return;
     await supabase.from("players").update({ status: "skipped" }).eq("id", player.id);
