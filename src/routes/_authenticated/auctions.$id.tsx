@@ -333,7 +333,10 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     return () => clearInterval(t);
   }, []);
   const anchorMs = anchor ? new Date(anchor).getTime() : null;
-  const secondsLeft = anchorMs ? Math.max(0, COUNTDOWN - Math.floor((now - anchorMs) / 1000)) : COUNTDOWN;
+  // Clamp elapsed to [0, COUNTDOWN] to guard against server/client clock skew
+  const elapsed = anchorMs ? Math.min(COUNTDOWN, Math.max(0, (now - anchorMs) / 1000)) : 0;
+  const secondsLeft = anchorMs ? Math.max(0, Math.ceil(COUNTDOWN - elapsed)) : COUNTDOWN;
+  const progress = anchorMs ? elapsed / COUNTDOWN : 0; // 0 → 1
   const countdownActive = anchorMs !== null;
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
@@ -429,13 +432,27 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                   </p>
                 )}
               </div>
-              <div className="text-right">
+              <div className="flex flex-col items-end">
                 <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Countdown</p>
-                <p className={`display mt-2 text-6xl md:text-7xl tabular-nums transition-colors ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`}>
-                  {countdownActive ? secondsLeft : COUNTDOWN}
-                </p>
-                <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
-                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "Resets on next bid") : "Awaiting first bid"}
+                <div className="relative mt-3 h-32 w-32 md:h-40 md:w-40">
+                  <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+                    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3" className="text-border" />
+                    <circle
+                      cx="50" cy="50" r="46" fill="none"
+                      stroke="currentColor" strokeWidth="3" strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 46}
+                      strokeDashoffset={2 * Math.PI * 46 * progress}
+                      className={`transition-[stroke-dashoffset] duration-100 ease-linear ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-silver"}`}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className={`display text-5xl md:text-6xl tabular-nums ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`}>
+                      {countdownActive ? secondsLeft : COUNTDOWN}
+                    </span>
+                  </div>
+                </div>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
+                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "sec") : "Awaiting first bid"}
                 </p>
               </div>
             </div>
