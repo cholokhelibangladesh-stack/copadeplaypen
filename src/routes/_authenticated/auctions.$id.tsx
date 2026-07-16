@@ -333,7 +333,10 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     return () => clearInterval(t);
   }, []);
   const anchorMs = anchor ? new Date(anchor).getTime() : null;
-  const secondsLeft = anchorMs ? Math.max(0, COUNTDOWN - Math.floor((now - anchorMs) / 1000)) : COUNTDOWN;
+  // Clamp elapsed to [0, COUNTDOWN] to guard against server/client clock skew
+  const elapsed = anchorMs ? Math.min(COUNTDOWN, Math.max(0, (now - anchorMs) / 1000)) : 0;
+  const secondsLeft = anchorMs ? Math.max(0, Math.ceil(COUNTDOWN - elapsed)) : COUNTDOWN;
+  const progress = anchorMs ? elapsed / COUNTDOWN : 0; // 0 → 1
   const countdownActive = anchorMs !== null;
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
