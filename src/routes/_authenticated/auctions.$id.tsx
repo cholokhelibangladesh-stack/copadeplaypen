@@ -24,6 +24,7 @@ function AuctionRoom() {
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [bids, setBids] = useState<Bid[]>([]);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
+  const [serverOffsetMs, setServerOffsetMs] = useState<number | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? ""));
@@ -34,7 +35,16 @@ function AuctionRoom() {
   const approved = isHost || (me?.approved ?? false);
 
   const loadAll = async () => {
-    const { data: a } = await supabase.from("auctions").select("*").eq("id", id).maybeSingle();
+    const syncStartedAt = Date.now();
+    const [{ data: a }, { data: serverTime }] = await Promise.all([
+      supabase.from("auctions").select("*").eq("id", id).maybeSingle(),
+      supabase.rpc("get_server_time"),
+    ]);
+    const syncEndedAt = Date.now();
+    if (serverTime) {
+      const estimatedLocalAtResponse = syncStartedAt + (syncEndedAt - syncStartedAt) / 2;
+      setServerOffsetMs(Date.parse(serverTime) - estimatedLocalAtResponse);
+    }
     if (!a) return;
     setAuction(a as Auction);
     const [{ data: pl }, { data: pa }, { data: b }] = await Promise.all([
@@ -121,6 +131,7 @@ function AuctionRoom() {
             profiles={profiles}
             isHost={isHost}
             userId={userId}
+            serverOffsetMs={serverOffsetMs}
             onChange={loadAll}
           />
         )}
