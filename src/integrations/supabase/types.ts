@@ -191,6 +191,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_server_time: { Args: never; Returns: string }
       is_any_participant: { Args: { _auction_id: string }; Returns: boolean }
       is_host: { Args: { _auction_id: string }; Returns: boolean }
       is_participant: { Args: { _auction_id: string }; Returns: boolean }
