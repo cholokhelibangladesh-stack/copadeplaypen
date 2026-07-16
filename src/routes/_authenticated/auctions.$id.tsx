@@ -170,80 +170,129 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
-      <div className="space-y-8">
-        {/* Bidders */}
-        <div className="border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border p-5">
-            <div>
-              <p className="font-mono text-[10px] text-silver-dim">§ SEATS</p>
-              <h3 className="display mt-1 text-2xl">Bidders</h3>
-            </div>
-            <span className="font-mono text-xs text-silver-dim">{approved.length}/15</span>
+    <div className="animate-rise">
+      {/* Marquee header */}
+      <div className="relative overflow-hidden border border-silver/30 bg-gradient-to-br from-card via-background to-card p-8 md:p-12">
+        <div className="animate-shimmer absolute inset-0 opacity-40" />
+        <div className="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.5em] text-silver-dim">§ Host Console</p>
+            <h2 className="display mt-4 text-6xl md:text-8xl leading-[0.85] text-chrome">The Room<br/>Awaits.</h2>
+            <p className="mt-4 max-w-md text-sm text-muted-foreground">Approve bidders, review the roster, and drop the gavel when the floor is set.</p>
           </div>
-          {pending.length > 0 && (
-            <div className="border-b border-border">
-              <p className="px-5 pt-4 text-[10px] uppercase tracking-[0.3em] text-silver">Pending approval</p>
+          <div className="grid grid-cols-3 gap-px bg-border md:min-w-[380px]">
+            <Stat label="Seats" value={`${approved.length}/15`} />
+            <Stat label="Pending" value={pending.length.toString().padStart(2, "0")} accent={pending.length > 0} />
+            <Stat label="Players" value={players.length.toString().padStart(2, "0")} />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+        {/* Bidders column */}
+        <div className="space-y-6">
+          <div className="border border-border bg-card">
+            <div className="flex items-baseline justify-between border-b border-border px-6 py-5">
+              <div>
+                <p className="font-mono text-[10px] tracking-[0.4em] text-silver-dim">§ SEATS</p>
+                <h3 className="display mt-2 text-3xl">Bidders</h3>
+              </div>
+              <span className="font-mono text-xs text-silver-dim">{approved.length}/15</span>
+            </div>
+
+            {pending.length > 0 && (
+              <div className="border-b border-border bg-foreground/[0.02]">
+                <p className="px-6 pt-4 font-mono text-[10px] uppercase tracking-[0.4em] text-silver">Pending · {pending.length}</p>
+                <ul className="py-2">
+                  {pending.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between px-6 py-3 animate-slide-in">
+                      <span className="flex items-center gap-3">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-silver" />
+                        <span className="text-sm">{profiles[p.user_id] ?? "Bidder"}</span>
+                      </span>
+                      <div className="flex gap-2">
+                        <button onClick={() => approve(p.id)} className="flex items-center gap-1 border border-silver bg-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-background hover:bg-silver"><Check size={12}/>Approve</button>
+                        <button onClick={() => deny(p.id)} className="flex items-center gap-1 border border-border px-3 py-1.5 text-[10px] uppercase tracking-widest hover:bg-destructive/20"><X size={12}/>Deny</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {approved.length === 0 && pending.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-sm text-muted-foreground">Share the code below to invite bidders.</p>
+                <p className="mt-4 font-mono text-2xl tracking-[0.4em] text-silver">{auction.join_code}</p>
+              </div>
+            ) : (
               <ul>
-                {pending.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between px-5 py-3 animate-slide-in">
-                    <span className="text-sm">{profiles[p.user_id] ?? "Bidder"}</span>
-                    <div className="flex gap-2">
-                      <button onClick={() => approve(p.id)} className="flex items-center gap-1 border border-silver bg-foreground px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-background hover:bg-silver"><Check size={12}/>Approve</button>
-                      <button onClick={() => deny(p.id)} className="flex items-center gap-1 border border-border px-3 py-1 text-[10px] uppercase tracking-widest hover:bg-destructive/20"><X size={12}/>Deny</button>
-                    </div>
+                {approved.map((p, i) => (
+                  <li key={p.id} className="flex items-center justify-between border-b border-border/40 px-6 py-3 last:border-0">
+                    <span className="flex items-center gap-4">
+                      <span className="font-mono text-[10px] text-silver-dim w-6">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="text-sm">{profiles[p.user_id] ?? "Bidder"}</span>
+                    </span>
+                    <button onClick={() => deny(p.id)} className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive">Remove</button>
                   </li>
                 ))}
               </ul>
+            )}
+          </div>
+
+          <button
+            onClick={startAuction}
+            className="group flex w-full items-center justify-center gap-3 border border-silver bg-foreground px-6 py-6 text-xs font-bold uppercase tracking-[0.4em] text-background transition-all hover:bg-silver disabled:opacity-40"
+            disabled={approved.length === 0 || players.length === 0}
+          >
+            <Play size={14} className="transition-transform group-hover:translate-x-1" />
+            Drop The Gavel
+          </button>
+        </div>
+
+        {/* Players column */}
+        <div className="border border-border bg-card">
+          <div className="flex items-baseline justify-between border-b border-border px-6 py-5">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.4em] text-silver-dim">§ ROSTER</p>
+              <h3 className="display mt-2 text-3xl">The Draft</h3>
             </div>
-          )}
-          {approved.length === 0 && pending.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">Share the code <span className="font-mono text-silver">{auction.join_code}</span> to invite bidders.</p>
+            <span className="font-mono text-xs text-silver-dim">{players.length.toString().padStart(2, "0")} players</span>
+          </div>
+          {players.length === 0 ? (
+            <p className="p-10 text-center text-sm text-muted-foreground">No players in this auction.</p>
           ) : (
-            <ul>
-              {approved.map((p) => (
-                <li key={p.id} className="flex items-center justify-between px-5 py-3">
-                  <span className="flex items-center gap-2 text-sm"><span className="h-1.5 w-1.5 rounded-full bg-silver"/>{profiles[p.user_id] ?? "Bidder"}</span>
-                  <button onClick={() => deny(p.id)} className="text-[10px] uppercase text-muted-foreground hover:text-destructive">Remove</button>
+            <ul className="max-h-[560px] overflow-y-auto">
+              {[...players].sort((a, b) => a.position - b.position).map((p, i) => (
+                <li key={p.id} className="group flex items-center justify-between border-b border-border/40 px-6 py-4 last:border-0 animate-slide-in transition-colors hover:bg-foreground/[0.03]">
+                  <div className="flex items-center gap-5">
+                    <span className="display text-3xl text-silver-dim w-10">{String(i + 1).padStart(2, "0")}</span>
+                    <div>
+                      <p className="display text-xl leading-tight">{p.name}</p>
+                      {p.reschedule_count > 0 && (
+                        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-silver-dim">×{p.reschedule_count} rescheduled</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Base → Ceiling</p>
+                    <p className="mt-1 font-mono text-sm text-silver">{compactBDT(p.base_price)} <span className="text-silver-dim">→</span> {compactBDT(p.max_price)}</p>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </div>
-
-        <button
-          onClick={startAuction}
-          className="group flex w-full items-center justify-center gap-3 border border-silver bg-foreground px-6 py-5 text-xs font-bold uppercase tracking-[0.3em] text-background hover:bg-silver disabled:opacity-40"
-          disabled={approved.length === 0 || players.length === 0}
-        >
-          <Play size={14} className="transition-transform group-hover:translate-x-1" />
-          Start Auction
-        </button>
       </div>
+    </div>
+  );
+}
 
-      {/* Players */}
-      <div className="border border-border bg-card">
-        <div className="border-b border-border p-5">
-          <p className="font-mono text-[10px] text-silver-dim">§ ROSTER</p>
-          <h3 className="display mt-1 text-2xl">Players</h3>
-        </div>
-        {players.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">No players in this auction.</p>
-        ) : (
-          <ul className="max-h-[500px] overflow-y-auto">
-            {[...players].sort((a, b) => a.position - b.position).map((p, i) => (
-              <li key={p.id} className="flex items-center justify-between border-b border-border/50 px-5 py-3 animate-slide-in">
-                <div className="flex items-center gap-4">
-                  <span className="font-mono text-xs text-silver-dim w-6">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="display text-lg">{p.name}</span>
-                  {p.reschedule_count > 0 && <span className="font-mono text-[9px] text-silver-dim">×{p.reschedule_count} rescheduled</span>}
-                </div>
-                <span className="font-mono text-xs text-silver-dim">{compactBDT(p.base_price)} → {compactBDT(p.max_price)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="bg-background px-4 py-4 text-center">
+      <p className="font-mono text-[9px] uppercase tracking-[0.4em] text-silver-dim">{label}</p>
+      <p className={`display mt-2 text-3xl ${accent ? "text-chrome" : "text-silver"}`}>{value}</p>
     </div>
   );
 }
