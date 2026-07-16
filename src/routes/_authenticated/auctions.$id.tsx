@@ -326,8 +326,8 @@ function LobbyWaitingBidder({ participants, profiles }: { participants: Particip
 }
 
 /* ------- LIVE ROOM ------- */
-function LiveRoom({ auction, player, players, participants, bids, allBids, profiles, isHost, userId, onChange }: {
-  auction: Auction; player: Player; players: Player[]; participants: Participant[]; bids: Bid[]; allBids: Bid[]; profiles: Record<string, string>; isHost: boolean; userId: string; onChange: () => void;
+function LiveRoom({ auction, player, players, participants, bids, allBids, profiles, isHost, userId, serverOffsetMs, onChange }: {
+  auction: Auction; player: Player; players: Player[]; participants: Participant[]; bids: Bid[]; allBids: Bid[]; profiles: Record<string, string>; isHost: boolean; userId: string; serverOffsetMs: number | null; onChange: () => void;
 }) {
   const highestBid = bids.length > 0 ? bids.reduce((a, b) => (a.amount > b.amount ? a : b)) : null;
   const currentPrice = highestBid?.amount ?? player.base_price;
@@ -335,28 +335,19 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
 
-  // 5-second countdown that resets on every new bid (or player change).
-  // Use a client-local anchor (Date.now() when the bid/player arrives) so
-  // server/client clock skew can never inflate the timer.
+  // 5-second countdown synced from the backend clock so host and bidders match.
   const COUNTDOWN = 5;
   const [now, setNow] = useState(() => Date.now());
-  const [anchorMs, setAnchorMs] = useState<number | null>(null);
-  const lastKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    const key = highestBid ? `bid:${highestBid.id}` : `player:${player.id}`;
-    if (lastKeyRef.current !== key) {
-      lastKeyRef.current = key;
-      setAnchorMs(highestBid ? Date.now() : null);
-    }
-  }, [highestBid?.id, player.id]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, []);
-  const elapsed = anchorMs ? Math.min(COUNTDOWN, Math.max(0, (now - anchorMs) / 1000)) : 0;
-  const secondsLeft = anchorMs ? Math.max(0, Math.ceil(COUNTDOWN - elapsed)) : COUNTDOWN;
-  const progress = anchorMs ? elapsed / COUNTDOWN : 0; // 0 → 1
-  const countdownActive = anchorMs !== null;
+  const countdownActive = !!highestBid;
+  const elapsed = highestBid && serverOffsetMs !== null
+    ? Math.min(COUNTDOWN, Math.max(0, ((now + serverOffsetMs) - Date.parse(highestBid.created_at)) / 1000))
+    : 0;
+  const secondsLeft = highestBid && serverOffsetMs !== null ? Math.max(0, Math.ceil(COUNTDOWN - elapsed)) : COUNTDOWN;
+  const progress = highestBid && serverOffsetMs !== null ? elapsed / COUNTDOWN : 0; // 0 → 1
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
@@ -452,7 +443,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 )}
               </div>
               <div className="flex flex-col items-end">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Countdown</p>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">5 second countdown</p>
                 <div className="relative mt-3 h-32 w-32 md:h-40 md:w-40">
                   <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
                     <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3" className="text-border" />
@@ -471,7 +462,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                   </div>
                 </div>
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
-                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "sec") : "Awaiting first bid"}
+                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "5-sec bid window") : "Awaiting first bid"}
                 </p>
               </div>
             </div>
