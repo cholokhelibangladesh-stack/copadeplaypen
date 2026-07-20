@@ -30,7 +30,9 @@
   --color-ring: var(--ring);
   --color-silver: var(--silver);
   --color-silver-dim: var(--silver-dim);
-  --font-display: "Bebas Neue", "Impact", sans-serif;
+  --color-aura: var(--aura);
+  --color-aura-foreground: var(--aura-foreground);
+  --font-display: "Orbitron", "Bebas Neue", "Impact", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-sans: "Inter", system-ui, sans-serif;
 }
@@ -58,13 +60,15 @@
   --ring: oklch(0.82 0 0);
   --silver: oklch(0.82 0.005 250);
   --silver-dim: oklch(0.55 0.005 250);
+  --aura: oklch(0.22 0.08 285);
+  --aura-foreground: oklch(0.9 0.02 285);
 }
 
 @layer base {
   * { border-color: var(--color-border); }
   html, body { background-color: var(--color-background); color: var(--color-foreground); }
   body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.01em; }
+  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.03em; }
   ::selection { background: var(--color-silver); color: var(--color-background); }
 }
 
@@ -92,6 +96,12 @@
     pointer-events: none;
     mix-blend-mode: overlay;
   }
+}
+
+@utility brand-aura {
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in oklab, var(--aura) 45%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in oklab, var(--card) 82%, var(--aura) 18%), var(--background));
 }
 
 @keyframes marquee {
