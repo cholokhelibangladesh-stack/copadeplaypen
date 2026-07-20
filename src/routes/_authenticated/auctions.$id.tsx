@@ -232,8 +232,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
 
   return (
     <div className="animate-rise space-y-10">
-      {/* Sponsor rail — always visible in host view */}
-      <SponsorRail />
+
 
       {/* Minimalist hero */}
       <div className="glass rounded-xl p-8 md:p-12">
