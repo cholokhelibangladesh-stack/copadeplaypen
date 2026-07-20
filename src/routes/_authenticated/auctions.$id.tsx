@@ -607,12 +607,12 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                   </svg>
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className={`display text-5xl tabular-nums md:text-6xl ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`} aria-label={`${secondsLeft} seconds left`}>
-                      {countdownActive ? `${timerLabel}s` : "05s"}
+                      {countdownActive ? `${timerLabel}s` : "08s"}
                     </span>
                   </div>
                 </div>
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
-                  {countdownActive ? (secondsLeft === 0 ? "Sold window closed" : "seconds left of 05") : "Awaiting first bid"}
+                  {countdownActive ? (secondsLeft === 0 ? "Sold window closed" : "seconds left of 08") : "Awaiting first bid"}
                 </p>
               </div>
             </div>
