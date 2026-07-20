@@ -192,23 +192,35 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
 
   return (
     <div className="animate-rise">
-      {/* Marquee header */}
-      <div className="brand-aura relative overflow-hidden border border-silver/30 p-8 md:p-12">
-        <div className="animate-shimmer absolute inset-0 opacity-40" />
-        <div className="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+      {/* Minimalist header */}
+      <div className="grid gap-12 border-b border-border pb-16 md:grid-cols-12">
+        <div className="md:col-span-2">
+          <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Host Console</p>
+        </div>
+        <div className="md:col-span-7">
+          <h2 className="display text-[clamp(2.75rem,7vw,5.5rem)] font-light leading-[0.95] tracking-[-0.02em]">
+            The room
+            <br />
+            <span className="italic font-extralight text-silver-dim" style={{ fontFamily: "'Instrument Serif', serif" }}>awaits.</span>
+          </h2>
+          <p className="mt-6 max-w-md text-sm text-muted-foreground">Approve bidders, review the roster, and drop the gavel when the floor is set.</p>
+        </div>
+        <div className="md:col-span-3 grid grid-cols-3 gap-6 md:text-right">
           <div>
-            <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="mb-8 h-auto w-full max-w-[360px] object-contain" />
-            <p className="font-mono text-[10px] uppercase tracking-[0.5em] text-silver-dim">§ Host Console</p>
-            <h2 className="display mt-4 text-6xl md:text-8xl leading-[0.85] text-chrome">The Room<br/>Awaits.</h2>
-            <p className="mt-4 max-w-md text-sm text-muted-foreground">Approve bidders, review the roster, and drop the gavel when the floor is set.</p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Seats</p>
+            <p className="display mt-2 text-2xl font-light">{approved.length}<span className="text-silver-dim">/15</span></p>
           </div>
-          <div className="grid grid-cols-3 gap-px bg-border md:min-w-[380px]">
-            <Stat label="Seats" value={`${approved.length}/15`} />
-            <Stat label="Pending" value={pending.length.toString().padStart(2, "0")} accent={pending.length > 0} />
-            <Stat label="Players" value={players.length.toString().padStart(2, "0")} />
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Pending</p>
+            <p className={`display mt-2 text-2xl font-light ${pending.length > 0 ? "text-foreground" : "text-silver-dim"}`}>{pending.length.toString().padStart(2, "0")}</p>
+          </div>
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Players</p>
+            <p className="display mt-2 text-2xl font-light">{players.length.toString().padStart(2, "0")}</p>
           </div>
         </div>
       </div>
+
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         {/* Bidders column */}
