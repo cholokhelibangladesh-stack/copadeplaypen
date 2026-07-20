@@ -468,8 +468,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     .reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
   const myAvailable = STARTING_WALLET - mySpent;
 
-  // 5-second countdown synced from the backend clock so host and bidders match.
-  const COUNTDOWN = 5;
+  // 8-second countdown synced from the backend clock so host and bidders match.
+  const COUNTDOWN = 8;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 100);
