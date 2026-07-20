@@ -497,10 +497,12 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   const remaining = players.filter((p) => p.status === "pending").length;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+    <div className="space-y-6">
+      <SponsorRail />
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
       {/* Center Stage */}
       <div className="space-y-6">
-        <div className="brand-aura relative overflow-hidden border border-silver/40 p-8 md:p-12 animate-rise">
+        <div className="glass-strong relative overflow-hidden rounded-2xl p-8 md:p-12 animate-rise">
           <div className="animate-shimmer absolute inset-0" />
           <div className="relative">
             <div className="flex items-center justify-between">
@@ -518,7 +520,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 <p className="mt-1 font-mono text-lg text-silver">{formatBDT(player.max_price)}</p>
               </div>
             </div>
-            <div className="mt-10 border-t border-silver/20 pt-6 flex items-end justify-between gap-6">
+            <div className="mt-10 border-t border-white/10 pt-6 flex items-end justify-between gap-6">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Highest Bid</p>
                 <p className="display mt-2 text-5xl md:text-7xl text-chrome">{formatBDT(currentPrice)}</p>
@@ -532,7 +534,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Bid timer · 5 seconds</p>
                 <div className="relative mt-3 h-32 w-32 md:h-40 md:w-40">
                   <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3" className="text-border" />
+                    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3" className="text-white/10" />
                     <circle
                       cx="50" cy="50" r="46" fill="none"
                       stroke="currentColor" strokeWidth="3" strokeLinecap="round"
@@ -555,17 +557,14 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
           </div>
         </div>
 
-
-
-
         {/* Bidder controls */}
         {canBid && (
-          <div className="border border-border bg-card p-6">
+          <div className="glass rounded-xl p-6">
             <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
             <button
               disabled={placing}
               onClick={placeBid}
-              className={`mt-4 w-full border px-6 py-6 text-center transition disabled:opacity-50 ${nextBidOverCeiling ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10" : "border-silver bg-foreground text-background hover:bg-silver"}`}
+              className={`mt-4 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-50 ${nextBidOverCeiling ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10" : "border-silver/60 bg-foreground text-background hover:bg-silver"}`}
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
@@ -576,12 +575,12 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
         {/* Host controls */}
         {isHost && (
-          <div className="border border-border bg-card p-6">
+          <div className="glass rounded-xl p-6">
             <p className="font-mono text-[10px] text-silver-dim">§ HOST CONTROLS</p>
             <div className="mt-4 grid gap-2 md:grid-cols-3">
-              <button onClick={soldPlayer} disabled={!highestBid} className="flex items-center justify-center gap-2 border border-silver bg-foreground px-4 py-4 text-xs font-bold uppercase tracking-widest text-background disabled:opacity-40"><Gavel size={14}/>Sold</button>
-              <button onClick={reschedulePlayer} className="flex items-center justify-center gap-2 border border-border px-4 py-4 text-xs font-bold uppercase tracking-widest hover:bg-card"><ChevronRight size={14}/>Reschedule</button>
-              <button onClick={skipPlayer} className="flex items-center justify-center gap-2 border border-border px-4 py-4 text-xs uppercase tracking-widest hover:bg-card"><SkipForward size={14}/>Skip</button>
+              <button onClick={soldPlayer} disabled={!highestBid} className="flex items-center justify-center gap-2 rounded-lg border border-silver/60 bg-foreground px-4 py-4 text-xs font-bold uppercase tracking-widest text-background hover:bg-silver disabled:opacity-40"><Gavel size={14}/>Sold</button>
+              <button onClick={reschedulePlayer} className="flex items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-4 text-xs font-bold uppercase tracking-widest hover:bg-white/5"><ChevronRight size={14}/>Reschedule</button>
+              <button onClick={skipPlayer} className="flex items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-4 text-xs uppercase tracking-widest hover:bg-white/5"><SkipForward size={14}/>Skip</button>
             </div>
           </div>
         )}
@@ -589,11 +588,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
       {/* Sidebar: bid feed + queue */}
       <div className="space-y-6">
-        <div className="border border-border bg-card p-5">
-          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="mx-auto h-auto w-full max-w-[260px] object-contain" />
-        </div>
-        <div className="border border-border bg-card">
-          <div className="border-b border-border p-4">
+        <div className="glass rounded-xl overflow-hidden">
+          <div className="border-b border-white/5 p-4">
             <p className="font-mono text-[10px] text-silver-dim">§ LIVE FEED</p>
             <h3 className="display mt-1 text-xl">Bids</h3>
           </div>
@@ -602,7 +598,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
           ) : (
             <ul className="max-h-80 overflow-y-auto">
               {bids.slice(0, 20).map((b, i) => (
-                <li key={b.id} className={`flex items-center justify-between border-b border-border/40 px-4 py-3 animate-slide-in ${i === 0 ? "bg-foreground/5" : ""}`}>
+                <li key={b.id} className={`flex items-center justify-between border-b border-white/5 px-4 py-3 animate-slide-in ${i === 0 ? "bg-white/5" : ""}`}>
                   <span className="text-sm">{profiles[b.user_id] ?? "Bidder"}</span>
                   <span className="font-mono text-sm text-silver">{formatBDT(b.amount)}</span>
                 </li>
@@ -611,14 +607,14 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
           )}
         </div>
 
-        <div className="border border-border bg-card">
-          <div className="border-b border-border p-4">
+        <div className="glass rounded-xl overflow-hidden">
+          <div className="border-b border-white/5 p-4">
             <p className="font-mono text-[10px] text-silver-dim">§ QUEUE</p>
             <h3 className="display mt-1 text-xl">Up next</h3>
           </div>
           <ul className="max-h-80 overflow-y-auto">
             {[...players].sort((a, b) => a.position - b.position).slice(0, 20).map((p) => (
-              <li key={p.id} className={`flex items-center justify-between border-b border-border/40 px-4 py-2.5 text-sm ${p.id === player.id ? "bg-foreground/10" : ""}`}>
+              <li key={p.id} className={`flex items-center justify-between border-b border-white/5 px-4 py-2.5 text-sm ${p.id === player.id ? "bg-white/5" : ""}`}>
                 <span className="flex items-center gap-2">
                   {p.id === player.id && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-silver"/>}
                   <span className={p.status === "sold" ? "line-through text-muted-foreground" : p.status === "skipped" ? "text-muted-foreground italic" : ""}>{p.name}</span>
@@ -630,8 +626,9 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
             ))}
           </ul>
         </div>
-        <SponsorWall />
       </div>
+      </div>
+      <SponsorWall />
     </div>
   );
 }
