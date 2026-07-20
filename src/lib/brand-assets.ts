@@ -1,5 +1,5 @@
 import copaLogoAsset from "@/assets/copa-logo-v2.png.asset.json";
-import sponsorJtclAsset from "@/assets/sponsor-jtcl-v3.png.asset.json";
+import sponsorJtclAsset from "@/assets/sponsor-jtcl-v4.png.asset.json";
 import sponsorEuphoriaAsset from "@/assets/sponsor-euphoria-v2.png.asset.json";
 import sponsorUnifiedAsset from "@/assets/sponsor-unified-v2.png.asset.json";
 import sponsorMsiAsset from "@/assets/sponsor-msi-v2.png.asset.json";

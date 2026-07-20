@@ -176,15 +176,15 @@ function TopBrandBar({ auction }: { auction: Auction }) {
           <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Powered by</p>
           <div className="h-px flex-1 bg-white/10" />
         </div>
-        <div className="grid grid-cols-3 items-center gap-x-4 gap-y-5 md:grid-cols-7">
+        <div className="grid grid-cols-2 items-center gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
           {SPONSOR_LOGOS.map((s) => (
             <div key={s.name} className="flex items-center justify-center">
               <img
                 src={s.url}
                 alt={s.name}
                 loading="lazy"
-                className="w-auto max-w-full object-contain opacity-90 transition hover:opacity-100"
-                style={{ height: `${2.25 * (s.scale ?? 1)}rem` }}
+                className="w-auto max-w-full object-contain opacity-95 transition hover:opacity-100"
+                style={{ height: `${3.75 * (s.scale ?? 1)}rem` }}
               />
             </div>
           ))}
@@ -361,7 +361,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
           )}
         </div>
       </div>
-      <SponsorWall />
+      
     </div>
   );
 }
