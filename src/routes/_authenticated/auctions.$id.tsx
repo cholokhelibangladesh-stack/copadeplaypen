@@ -84,18 +84,20 @@ function AuctionRoom() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b border-border px-6 py-4 md:px-10">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border/70 bg-background/70 px-6 py-4 backdrop-blur-xl md:px-10">
         <div className="flex items-center gap-4">
-          <Link to="/dashboard" className="text-xs uppercase tracking-[0.2em] text-silver-dim hover:text-silver">← Dashboard</Link>
+          <Link to="/dashboard" aria-label="Copa De Playpen home" className="flex items-center gap-3">
+            <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-9 w-auto object-contain md:h-11" />
+          </Link>
           <span className="hidden text-border md:block">|</span>
-          <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="hidden h-10 w-auto object-contain md:block" />
+          <Link to="/dashboard" className="hidden text-[10px] uppercase tracking-[0.3em] text-silver-dim hover:text-silver md:block">← Dashboard</Link>
           <span className="hidden text-border md:block">|</span>
           <h1 className="display hidden text-xl md:block">{auction.name}</h1>
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden items-center gap-2 border-r border-border pr-3 md:flex">
             <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
-            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-9 w-auto object-contain" />
+            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-11 w-auto object-contain" />
           </div>
           <StatusPill status={auction.status} />
           <button
@@ -109,8 +111,7 @@ function AuctionRoom() {
 
       <div className="mx-auto max-w-7xl px-6 py-8 md:px-10">
         <div className="mb-8 md:hidden">
-          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-auto w-full max-w-[320px] object-contain" />
-          <h1 className="display mt-4 text-4xl">{auction.name}</h1>
+          <h1 className="display mt-2 text-4xl">{auction.name}</h1>
         </div>
 
         {!approved && !isHost && (
