@@ -27,6 +27,10 @@ function Landing() {
           <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="h-11 w-auto object-contain" />
         </div>
         <nav className="flex items-center gap-2 md:gap-6">
+          <div className="hidden items-center gap-2 border-r border-border pr-4 md:flex">
+            <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
+            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-9 w-auto object-contain" />
+          </div>
           <a href="#how" className="hidden text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground md:block">How it works</a>
           <a href="#rules" className="hidden text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground md:block">Rules</a>
           <Link to={signedIn ? "/dashboard" : "/auth"} className="border border-silver/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition hover:bg-foreground hover:text-background">
