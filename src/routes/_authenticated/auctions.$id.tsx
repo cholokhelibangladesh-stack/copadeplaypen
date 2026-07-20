@@ -648,21 +648,33 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         <div className="glass rounded-xl overflow-hidden">
           <div className="border-b border-white/5 p-4">
             <p className="font-mono text-[10px] text-silver-dim">§ QUEUE</p>
-            <h3 className="display mt-1 text-xl">Up next</h3>
+            <h3 className="display mt-1 text-xl">{isHost ? "Up next" : "Draft progress"}</h3>
           </div>
-          <ul className="max-h-80 overflow-y-auto">
-            {[...players].sort((a, b) => a.position - b.position).slice(0, 20).map((p) => (
-              <li key={p.id} className={`flex items-center justify-between border-b border-white/5 px-4 py-2.5 text-sm ${p.id === player.id ? "bg-white/5" : ""}`}>
-                <span className="flex items-center gap-2">
-                  {p.id === player.id && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-silver"/>}
-                  <span className={p.status === "sold" ? "line-through text-muted-foreground" : p.status === "skipped" ? "text-muted-foreground italic" : ""}>{p.name}</span>
-                </span>
-                <span className="font-mono text-[10px] uppercase text-silver-dim">
-                  {p.status === "sold" && p.sold_price ? compactBDT(p.sold_price) : p.status}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {isHost ? (
+            <ul className="max-h-80 overflow-y-auto">
+              {[...players].sort((a, b) => a.position - b.position).slice(0, 20).map((p) => (
+                <li key={p.id} className={`flex items-center justify-between border-b border-white/5 px-4 py-2.5 text-sm ${p.id === player.id ? "bg-white/5" : ""}`}>
+                  <span className="flex items-center gap-2">
+                    {p.id === player.id && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-silver"/>}
+                    <span className={p.status === "sold" ? "line-through text-muted-foreground" : p.status === "skipped" ? "text-muted-foreground italic" : ""}>{p.name}</span>
+                  </span>
+                  <span className="font-mono text-[10px] uppercase text-silver-dim">
+                    {p.status === "sold" && p.sold_price ? compactBDT(p.sold_price) : p.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="p-6 space-y-4">
+              <p className="text-xs text-silver-dim uppercase tracking-widest">Next player is hidden</p>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div><p className="display text-2xl">{players.filter(p=>p.status==="sold").length}</p><p className="mt-1 font-mono text-[9px] uppercase text-silver-dim">Sold</p></div>
+                <div><p className="display text-2xl">{players.filter(p=>p.status==="pending").length}</p><p className="mt-1 font-mono text-[9px] uppercase text-silver-dim">Left</p></div>
+                <div><p className="display text-2xl">{players.length}</p><p className="mt-1 font-mono text-[9px] uppercase text-silver-dim">Total</p></div>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">Focus on the player on the block. The host controls the running order — upcoming names are revealed only when they're called.</p>
+            </div>
+          )}
         </div>
       </div>
       </div>
