@@ -3,9 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
-import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut } from "lucide-react";
+import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet } from "lucide-react";
 import { BID_INCREMENT } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
+
+export const STARTING_WALLET = 1200;
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
@@ -452,11 +454,19 @@ function SponsorWall() {
 function LiveRoom({ auction, player, players, participants, bids, allBids, profiles, isHost, userId, serverOffsetMs, onChange }: {
   auction: Auction; player: Player; players: Player[]; participants: Participant[]; bids: Bid[]; allBids: Bid[]; profiles: Record<string, string>; isHost: boolean; userId: string; serverOffsetMs: number | null; onChange: () => void;
 }) {
-  const highestBid = bids.length > 0 ? bids.reduce((a, b) => (a.amount > b.amount ? a : b)) : null;
-  const currentPrice = highestBid?.amount ?? player.base_price;
+  const highestBid = bids.length > 0 ? bids.reduce((a, b) => (Number(a.amount) > Number(b.amount) ? a : b)) : null;
+  const currentPrice = Number(highestBid?.amount ?? player.base_price);
+  const maxPrice = Number(player.max_price);
   const [placing, setPlacing] = useState(false);
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
+
+  // Wallet: each bidder starts with STARTING_WALLET; spend is the sum of players
+  // they've already won in this auction. Only shown to the viewer themselves.
+  const mySpent = players
+    .filter((p) => p.status === "sold" && p.sold_to === userId)
+    .reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
+  const myAvailable = STARTING_WALLET - mySpent;
 
   // 5-second countdown synced from the backend clock so host and bidders match.
   const COUNTDOWN = 5;
@@ -475,20 +485,6 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
-  const placeBid = async () => {
-    const amount = currentPrice + BID_INCREMENT;
-    if (amount > player.max_price) {
-      // Exceeded ceiling → no one wins, reschedule to end of list
-      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
-      await reschedulePlayer();
-      return;
-    }
-    setPlacing(true);
-    const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
-    setPlacing(false);
-    if (error) toast.error(error.message);
-  };
-
   const reschedulePlayer = async () => {
     const maxPos = Math.max(...players.map((p) => p.position));
     await supabase.from("players").update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 }).eq("id", player.id);
@@ -498,16 +494,42 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
   };
 
+  const placeBid = async () => {
+    const amount = currentPrice + BID_INCREMENT;
+    if (amount > maxPrice) {
+      // Exceeded ceiling → no one wins, reschedule to end of list
+      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
+      await reschedulePlayer();
+      return;
+    }
+    if (amount > myAvailable) {
+      toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
+      return;
+    }
+    setPlacing(true);
+    const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
+    setPlacing(false);
+    if (error) toast.error(error.message);
+  };
+
   const soldPlayer = async () => {
     if (!highestBid) return toast.error("No bids yet");
-    await supabase.from("players").update({ status: "sold", sold_to: highestBid.user_id, sold_price: highestBid.amount }).eq("id", player.id);
+    if (Number(highestBid.amount) > maxPrice) {
+      // Safety: never sell above ceiling — reschedule instead.
+      await reschedulePlayer();
+      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
+      return;
+    }
+    await supabase.from("players").update({ status: "sold", sold_to: highestBid.user_id, sold_price: Number(highestBid.amount) }).eq("id", player.id);
     const next = nextPending();
     if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
     toast.success(`SOLD to ${profiles[highestBid.user_id] ?? "bidder"}`);
   };
 
-  // Auto-sell when countdown hits zero (host-driven to avoid races)
+  // When the countdown hits zero: host resolves the block.
+  // If the highest bid would push the *next* increment over the ceiling AND
+  // is already at the ceiling, we still sell at the current legal bid.
   const autoFiredRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isHost) return;
@@ -530,7 +552,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   };
 
   const nextBid = currentPrice + BID_INCREMENT;
-  const nextBidOverCeiling = nextBid > player.max_price;
+  const nextBidOverCeiling = nextBid > maxPrice;
+  const nextBidOverBalance = nextBid > myAvailable;
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
@@ -598,18 +621,50 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         {/* Bidder controls */}
         {canBid && (
           <div className="glass rounded-xl p-6">
-            <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
+              </div>
+              {/* Private wallet — only the viewer sees their own balance */}
+              <div className="text-right">
+                <p className="flex items-center justify-end gap-1.5 font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">
+                  <Wallet size={10} /> Your wallet
+                </p>
+                <p className={`display mt-1 text-2xl tabular-nums ${myAvailable <= 100 ? "text-destructive" : "text-chrome"}`}>
+                  {formatBDT(myAvailable)}
+                </p>
+                <div className="mt-1.5 h-1 w-32 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className={`h-full transition-all duration-500 ${myAvailable <= 100 ? "bg-destructive" : "bg-silver"}`}
+                    style={{ width: `${Math.max(0, Math.min(100, (myAvailable / STARTING_WALLET) * 100))}%` }}
+                  />
+                </div>
+                <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-silver-dim">
+                  spent {formatBDT(mySpent)} / {formatBDT(STARTING_WALLET)}
+                </p>
+              </div>
+            </div>
             <button
-              disabled={placing}
+              disabled={placing || (nextBidOverBalance && !nextBidOverCeiling)}
               onClick={placeBid}
-              className={`mt-4 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-50 ${nextBidOverCeiling ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10" : "border-silver/60 bg-foreground text-background hover:bg-silver"}`}
+              className={`mt-5 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                nextBidOverCeiling
+                  ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10"
+                  : nextBidOverBalance
+                    ? "border-destructive/40 text-destructive/90"
+                    : "border-silver/60 bg-foreground text-background hover:bg-silver"
+              }`}
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
               {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Exceeds ceiling — will reschedule</div>}
+              {!nextBidOverCeiling && nextBidOverBalance && (
+                <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
+              )}
             </button>
           </div>
         )}
+
 
         {/* Host controls */}
         {isHost && (
