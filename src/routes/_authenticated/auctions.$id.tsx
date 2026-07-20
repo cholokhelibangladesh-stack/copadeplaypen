@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
-import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight } from "lucide-react";
+import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut } from "lucide-react";
 import { BID_INCREMENT } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
@@ -84,74 +84,113 @@ function AuctionRoom() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border/70 bg-background/70 px-6 py-4 backdrop-blur-xl md:px-10">
-        <div className="flex items-center gap-4">
-          <Link to="/dashboard" aria-label="Copa De Playpen home" className="flex items-center gap-3">
-            <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-9 w-auto object-contain md:h-11" />
-          </Link>
-          <span className="hidden text-border md:block">|</span>
-          <Link to="/dashboard" className="hidden text-[10px] uppercase tracking-[0.3em] text-silver-dim hover:text-silver md:block">← Dashboard</Link>
-          <span className="hidden text-border md:block">|</span>
-          <h1 className="display hidden text-xl md:block">{auction.name}</h1>
+      {/* Floating exit button — replaces the top nav bar to reclaim vertical space for sponsors & branding. */}
+      <Link
+        to="/dashboard"
+        aria-label="Exit auction"
+        className="fixed right-4 top-4 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-background/60 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.3em] text-silver-dim backdrop-blur-xl transition hover:border-white/30 hover:text-foreground md:right-6 md:top-6"
+      >
+        <LogOut size={12} />
+        Exit
+      </Link>
+
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-7">
+        <TopBrandBar auction={auction} />
+
+        <div className="mt-6">
+          {!approved && !isHost && (
+            <div className="glass rounded-2xl p-12 text-center">
+              <div className="mx-auto h-3 w-3 animate-pulse rounded-full bg-silver" />
+              <p className="mt-6 text-xs uppercase tracking-[0.3em] text-silver-dim">Awaiting host</p>
+              <h2 className="display mt-4 text-4xl">You've requested a seat</h2>
+              <p className="mt-2 text-sm text-muted-foreground">The host must approve you before you can bid.</p>
+            </div>
+          )}
+
+          {approved && auction.status === "lobby" && !isHost && (
+            <LobbyWaitingBidder participants={participants} profiles={profiles} />
+          )}
+
+          {isHost && auction.status === "lobby" && (
+            <HostLobby auction={auction} players={players} participants={participants} profiles={profiles} onChange={loadAll} />
+          )}
+
+          {approved && auction.status === "live" && currentPlayer && (
+            <LiveRoom
+              auction={auction}
+              player={currentPlayer}
+              players={players}
+              participants={participants}
+              bids={bids.filter((b) => b.player_id === currentPlayer.id)}
+              allBids={bids}
+              profiles={profiles}
+              isHost={isHost}
+              userId={userId}
+              serverOffsetMs={serverOffsetMs}
+              onChange={loadAll}
+            />
+          )}
+
+          {auction.status === "ended" && (
+            <EndedView players={players} profiles={profiles} />
+          )}
         </div>
-        <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-2 border-r border-border pr-3 md:flex">
-            <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
-            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-11 w-auto object-contain" />
-          </div>
-          <StatusPill status={auction.status} />
-          <button
-            onClick={() => { navigator.clipboard.writeText(auction.join_code); toast.success("Code copied"); }}
-            className="flex items-center gap-2 border border-border px-3 py-1.5 font-mono text-xs tracking-[0.3em] hover:bg-card"
-          >
-            {auction.join_code} <Copy size={12} />
-          </button>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-6 py-8 md:px-10">
-        <div className="mb-8 md:hidden">
-          <h1 className="display mt-2 text-4xl">{auction.name}</h1>
-        </div>
-
-        {!approved && !isHost && (
-          <div className="border border-silver-dim/40 bg-card p-12 text-center">
-            <div className="mx-auto h-3 w-3 animate-pulse rounded-full bg-silver" />
-            <p className="mt-6 text-xs uppercase tracking-[0.3em] text-silver-dim">Awaiting host</p>
-            <h2 className="display mt-4 text-4xl">You've requested a seat</h2>
-            <p className="mt-2 text-sm text-muted-foreground">The host must approve you before you can bid.</p>
-          </div>
-        )}
-
-        {approved && auction.status === "lobby" && !isHost && (
-          <LobbyWaitingBidder participants={participants} profiles={profiles} />
-        )}
-
-        {isHost && auction.status === "lobby" && (
-          <HostLobby auction={auction} players={players} participants={participants} profiles={profiles} onChange={loadAll} />
-        )}
-
-        {approved && auction.status === "live" && currentPlayer && (
-          <LiveRoom
-            auction={auction}
-            player={currentPlayer}
-            players={players}
-            participants={participants}
-            bids={bids.filter((b) => b.player_id === currentPlayer.id)}
-            allBids={bids}
-            profiles={profiles}
-            isHost={isHost}
-            userId={userId}
-            serverOffsetMs={serverOffsetMs}
-            onChange={loadAll}
-          />
-        )}
-
-        {auction.status === "ended" && (
-          <EndedView players={players} profiles={profiles} />
-        )}
       </div>
     </div>
+  );
+}
+
+/* ------- TOP BRAND BAR — Apple-style glass sponsor manifest ------- */
+function TopBrandBar({ auction }: { auction: Auction }) {
+  return (
+    <section className="glass overflow-hidden rounded-3xl">
+      {/* Row 1 — Tournament identity + title sponsor */}
+      <div className="grid gap-6 border-b border-white/10 px-6 py-6 md:grid-cols-[auto_1fr_auto] md:items-center md:px-10 md:py-7">
+        <div className="flex items-center gap-4">
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-12 w-auto object-contain md:h-14" />
+        </div>
+        <div className="min-w-0">
+          <p className="font-mono text-[9px] uppercase tracking-[0.45em] text-silver-dim">Auction · {auction.join_code}</p>
+          <h1 className="display mt-1 truncate text-2xl font-light tracking-tight md:text-3xl">
+            {auction.name}
+          </h1>
+        </div>
+        <div className="flex items-center gap-3 md:justify-end">
+          <StatusPill status={auction.status} />
+        </div>
+      </div>
+
+      {/* Row 2 — Title sponsor, prominent */}
+      <div className="flex flex-col items-center gap-3 border-b border-white/10 px-6 py-6 md:py-8">
+        <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Title Sponsor</p>
+        <img
+          src={TITLE_SPONSOR.url}
+          alt={TITLE_SPONSOR.name}
+          className="h-16 w-auto max-w-[280px] object-contain md:h-24 md:max-w-[420px]"
+        />
+      </div>
+
+      {/* Row 3 — Powered-by strip */}
+      <div className="px-6 py-5 md:px-10 md:py-6">
+        <div className="mb-4 flex items-center gap-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Powered by</p>
+          <div className="h-px flex-1 bg-white/10" />
+        </div>
+        <div className="grid grid-cols-3 items-center gap-x-4 gap-y-5 md:grid-cols-7">
+          {SPONSOR_LOGOS.map((s) => (
+            <div key={s.name} className="flex items-center justify-center">
+              <img
+                src={s.url}
+                alt={s.name}
+                loading="lazy"
+                className="w-auto max-w-full object-contain opacity-90 transition hover:opacity-100"
+                style={{ height: `${2.25 * (s.scale ?? 1)}rem` }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -193,8 +232,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
 
   return (
     <div className="animate-rise space-y-10">
-      {/* Sponsor rail — always visible in host view */}
-      <SponsorRail />
+
 
       {/* Minimalist hero */}
       <div className="glass rounded-xl p-8 md:p-12">
@@ -498,8 +536,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   return (
     <div className="space-y-6">
-      <SponsorRail />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+
       {/* Center Stage */}
       <div className="space-y-6">
         <div className="glass-strong relative overflow-hidden rounded-2xl p-8 md:p-12 animate-rise">
@@ -628,7 +666,6 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         </div>
       </div>
       </div>
-      <SponsorWall />
     </div>
   );
 }
