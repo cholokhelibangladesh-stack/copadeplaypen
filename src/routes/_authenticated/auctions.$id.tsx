@@ -592,7 +592,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 )}
               </div>
               <div className="flex flex-col items-end">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Bid timer · 5 seconds</p>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Bid timer · 8 seconds</p>
+
                 <div className="relative mt-3 h-32 w-32 md:h-40 md:w-40">
                   <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
                     <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3" className="text-white/10" />
