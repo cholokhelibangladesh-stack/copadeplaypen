@@ -192,42 +192,46 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
   };
 
   return (
-    <div className="animate-rise">
-      {/* Minimalist header */}
-      <div className="grid gap-12 border-b border-border pb-16 md:grid-cols-12">
-        <div className="md:col-span-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Host Console</p>
-        </div>
-        <div className="md:col-span-7">
-          <h2 className="display text-[clamp(2.75rem,7vw,5.5rem)] font-light leading-[0.95] tracking-[-0.02em]">
-            The room
-            <br />
-            <span className="italic font-extralight text-silver-dim" style={{ fontFamily: "'Instrument Serif', serif" }}>awaits.</span>
-          </h2>
-          <p className="mt-6 max-w-md text-sm text-muted-foreground">Approve bidders, review the roster, and drop the gavel when the floor is set.</p>
-        </div>
-        <div className="md:col-span-3 grid grid-cols-3 gap-6 md:text-right">
-          <div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Seats</p>
-            <p className="display mt-2 text-2xl font-light">{approved.length}<span className="text-silver-dim">/15</span></p>
+    <div className="animate-rise space-y-10">
+      {/* Sponsor rail — always visible in host view */}
+      <SponsorRail />
+
+      {/* Minimalist hero */}
+      <div className="glass rounded-xl p-8 md:p-12">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Host Console</p>
           </div>
-          <div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Pending</p>
-            <p className={`display mt-2 text-2xl font-light ${pending.length > 0 ? "text-foreground" : "text-silver-dim"}`}>{pending.length.toString().padStart(2, "0")}</p>
+          <div className="md:col-span-7">
+            <h2 className="display text-[clamp(2.5rem,6.5vw,5rem)] font-light leading-[0.95] tracking-[-0.02em]">
+              The room
+              <br />
+              <span className="italic font-extralight text-silver-dim" style={{ fontFamily: "'Instrument Serif', serif" }}>awaits.</span>
+            </h2>
+            <p className="mt-6 max-w-md text-sm text-muted-foreground">Approve bidders, review the roster, and drop the gavel when the floor is set.</p>
           </div>
-          <div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Players</p>
-            <p className="display mt-2 text-2xl font-light">{players.length.toString().padStart(2, "0")}</p>
+          <div className="md:col-span-3 grid grid-cols-3 gap-6 md:text-right">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Seats</p>
+              <p className="display mt-2 text-2xl font-light">{approved.length}<span className="text-silver-dim">/15</span></p>
+            </div>
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Pending</p>
+              <p className={`display mt-2 text-2xl font-light ${pending.length > 0 ? "text-foreground" : "text-silver-dim"}`}>{pending.length.toString().padStart(2, "0")}</p>
+            </div>
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Players</p>
+              <p className="display mt-2 text-2xl font-light">{players.length.toString().padStart(2, "0")}</p>
+            </div>
           </div>
         </div>
       </div>
 
-
-      <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         {/* Bidders column */}
         <div className="space-y-6">
-          <div className="border border-border bg-card">
-            <div className="flex items-baseline justify-between border-b border-border px-6 py-5">
+          <div className="glass rounded-xl overflow-hidden">
+            <div className="flex items-baseline justify-between border-b border-white/5 px-6 py-5">
               <div>
                 <p className="font-mono text-[10px] tracking-[0.4em] text-silver-dim">§ SEATS</p>
                 <h3 className="display mt-2 text-3xl">Bidders</h3>
@@ -236,7 +240,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
             </div>
 
             {pending.length > 0 && (
-              <div className="border-b border-border bg-foreground/[0.02]">
+              <div className="border-b border-white/5 bg-foreground/[0.02]">
                 <p className="px-6 pt-4 font-mono text-[10px] uppercase tracking-[0.4em] text-silver">Pending · {pending.length}</p>
                 <ul className="py-2">
                   {pending.map((p) => (
@@ -246,8 +250,8 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
                         <span className="text-sm">{profiles[p.user_id] ?? "Bidder"}</span>
                       </span>
                       <div className="flex gap-2">
-                        <button onClick={() => approve(p.id)} className="flex items-center gap-1 border border-silver bg-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-background hover:bg-silver"><Check size={12}/>Approve</button>
-                        <button onClick={() => deny(p.id)} className="flex items-center gap-1 border border-border px-3 py-1.5 text-[10px] uppercase tracking-widest hover:bg-destructive/20"><X size={12}/>Deny</button>
+                        <button onClick={() => approve(p.id)} className="flex items-center gap-1 rounded-md border border-silver/60 bg-foreground px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-background hover:bg-silver"><Check size={12}/>Approve</button>
+                        <button onClick={() => deny(p.id)} className="flex items-center gap-1 rounded-md border border-white/10 px-3 py-1.5 text-[10px] uppercase tracking-widest hover:bg-destructive/20"><X size={12}/>Deny</button>
                       </div>
                     </li>
                   ))}
@@ -263,7 +267,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
             ) : (
               <ul>
                 {approved.map((p, i) => (
-                  <li key={p.id} className="flex items-center justify-between border-b border-border/40 px-6 py-3 last:border-0">
+                  <li key={p.id} className="flex items-center justify-between border-b border-white/5 px-6 py-3 last:border-0">
                     <span className="flex items-center gap-4">
                       <span className="font-mono text-[10px] text-silver-dim w-6">{String(i + 1).padStart(2, "0")}</span>
                       <span className="text-sm">{profiles[p.user_id] ?? "Bidder"}</span>
@@ -277,7 +281,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
 
           <button
             onClick={startAuction}
-            className="group flex w-full items-center justify-center gap-3 border border-silver bg-foreground px-6 py-6 text-xs font-bold uppercase tracking-[0.4em] text-background transition-all hover:bg-silver disabled:opacity-40"
+            className="group flex w-full items-center justify-center gap-3 rounded-xl border border-silver/70 bg-foreground px-6 py-6 text-xs font-bold uppercase tracking-[0.4em] text-background transition-all hover:bg-silver disabled:opacity-40"
             disabled={approved.length === 0 || players.length === 0}
           >
             <Play size={14} className="transition-transform group-hover:translate-x-1" />
@@ -286,8 +290,8 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
         </div>
 
         {/* Players column */}
-        <div className="border border-border bg-card">
-          <div className="flex items-baseline justify-between border-b border-border px-6 py-5">
+        <div className="glass rounded-xl overflow-hidden">
+          <div className="flex items-baseline justify-between border-b border-white/5 px-6 py-5">
             <div>
               <p className="font-mono text-[10px] tracking-[0.4em] text-silver-dim">§ ROSTER</p>
               <h3 className="display mt-2 text-3xl">The Draft</h3>
@@ -299,7 +303,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
           ) : (
             <ul className="max-h-[560px] overflow-y-auto">
               {[...players].sort((a, b) => a.position - b.position).map((p, i) => (
-                <li key={p.id} className="group flex items-center justify-between border-b border-border/40 px-6 py-4 last:border-0 animate-slide-in transition-colors hover:bg-foreground/[0.03]">
+                <li key={p.id} className="group flex items-center justify-between border-b border-white/5 px-6 py-4 last:border-0 animate-slide-in transition-colors hover:bg-foreground/[0.03]">
                   <div className="flex items-center gap-5">
                     <span className="display text-3xl text-silver-dim w-10">{String(i + 1).padStart(2, "0")}</span>
                     <div>
