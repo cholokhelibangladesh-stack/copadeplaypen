@@ -354,24 +354,55 @@ function LobbyWaitingBidder({ participants, profiles }: { participants: Particip
   );
 }
 
+function SponsorRail() {
+  return (
+    <section className="glass rounded-xl px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className="flex items-center gap-3 pr-6 md:border-r md:border-white/10">
+          <span className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">Title</span>
+          <img src={TITLE_SPONSOR.url} alt={TITLE_SPONSOR.name} className="h-10 w-auto object-contain md:h-12" />
+        </div>
+        <div className="flex flex-1 flex-wrap items-center justify-around gap-x-6 gap-y-3">
+          {SPONSOR_LOGOS.map((s) => (
+            <img
+              key={s.name}
+              src={s.url}
+              alt={s.name}
+              loading="lazy"
+              className="w-auto object-contain opacity-90 transition-opacity hover:opacity-100"
+              style={{ height: `${1.75 * (s.scale ?? 1)}rem` }}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function SponsorWall() {
   return (
-    <section className="mt-10 border border-border bg-card/60 p-5">
+    <section className="glass mt-10 rounded-xl p-6">
       <div className="mb-4 flex items-center justify-between gap-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Title Sponsor</p>
-        <div className="h-px flex-1 bg-border" />
+        <div className="h-px flex-1 bg-white/10" />
       </div>
-      <div className="flex items-center justify-center rounded-sm border border-border bg-background/60 px-6 py-5">
-        <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-20 w-auto max-w-[320px] object-contain md:h-24" />
+      <div className="flex items-center justify-center rounded-lg border border-white/10 bg-background/40 px-6 py-6">
+        <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-24 w-auto max-w-[360px] object-contain md:h-28" />
       </div>
       <div className="mb-4 mt-6 flex items-center justify-between gap-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
-        <div className="h-px flex-1 bg-border" />
+        <div className="h-px flex-1 bg-white/10" />
       </div>
-      <div className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {SPONSOR_LOGOS.map((sponsor) => (
-          <div key={sponsor.name} className="flex h-24 items-center justify-center bg-background p-3">
-            <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-16 max-w-full object-contain" />
+          <div key={sponsor.name} className="glass flex h-24 items-center justify-center rounded-lg p-3">
+            <img
+              src={sponsor.url}
+              alt={`${sponsor.name} sponsor logo`}
+              loading="lazy"
+              className="w-auto max-w-full object-contain"
+              style={{ maxHeight: `${4 * (sponsor.scale ?? 1)}rem` }}
+            />
           </div>
         ))}
       </div>
