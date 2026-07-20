@@ -536,8 +536,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   return (
     <div className="space-y-6">
-      <SponsorRail />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+
       {/* Center Stage */}
       <div className="space-y-6">
         <div className="glass-strong relative overflow-hidden rounded-2xl p-8 md:p-12 animate-rise">
