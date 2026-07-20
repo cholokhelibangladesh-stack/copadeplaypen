@@ -621,18 +621,50 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         {/* Bidder controls */}
         {canBid && (
           <div className="glass rounded-xl p-6">
-            <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-[10px] text-silver-dim">§ YOUR BID</p>
+              </div>
+              {/* Private wallet — only the viewer sees their own balance */}
+              <div className="text-right">
+                <p className="flex items-center justify-end gap-1.5 font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">
+                  <Wallet size={10} /> Your wallet
+                </p>
+                <p className={`display mt-1 text-2xl tabular-nums ${myAvailable <= 100 ? "text-destructive" : "text-chrome"}`}>
+                  {formatBDT(myAvailable)}
+                </p>
+                <div className="mt-1.5 h-1 w-32 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className={`h-full transition-all duration-500 ${myAvailable <= 100 ? "bg-destructive" : "bg-silver"}`}
+                    style={{ width: `${Math.max(0, Math.min(100, (myAvailable / STARTING_WALLET) * 100))}%` }}
+                  />
+                </div>
+                <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-silver-dim">
+                  spent {formatBDT(mySpent)} / {formatBDT(STARTING_WALLET)}
+                </p>
+              </div>
+            </div>
             <button
-              disabled={placing}
+              disabled={placing || (nextBidOverBalance && !nextBidOverCeiling)}
               onClick={placeBid}
-              className={`mt-4 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-50 ${nextBidOverCeiling ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10" : "border-silver/60 bg-foreground text-background hover:bg-silver"}`}
+              className={`mt-5 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                nextBidOverCeiling
+                  ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10"
+                  : nextBidOverBalance
+                    ? "border-destructive/40 text-destructive/90"
+                    : "border-silver/60 bg-foreground text-background hover:bg-silver"
+              }`}
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
               {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Exceeds ceiling — will reschedule</div>}
+              {!nextBidOverCeiling && nextBidOverBalance && (
+                <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
+              )}
             </button>
           </div>
         )}
+
 
         {/* Host controls */}
         {isHost && (
