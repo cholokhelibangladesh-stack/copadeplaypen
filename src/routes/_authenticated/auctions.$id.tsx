@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
 import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight } from "lucide-react";
 import { BID_INCREMENT } from "@/lib/players-seed";
-import { COPA_LOGO_URL, SPONSOR_LOGOS } from "@/lib/brand-assets";
+import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
@@ -93,6 +93,10 @@ function AuctionRoom() {
           <h1 className="display hidden text-xl md:block">{auction.name}</h1>
         </div>
         <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-2 border-r border-border pr-3 md:flex">
+            <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
+            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-9 w-auto object-contain" />
+          </div>
           <StatusPill status={auction.status} />
           <button
             onClick={() => { navigator.clipboard.writeText(auction.join_code); toast.success("Code copied"); }}
@@ -337,13 +341,20 @@ function SponsorWall() {
   return (
     <section className="mt-10 border border-border bg-card/60 p-5">
       <div className="mb-4 flex items-center justify-between gap-4">
+        <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Title Sponsor</p>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+      <div className="flex items-center justify-center rounded-sm border border-border bg-background/60 px-6 py-5">
+        <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-20 w-auto max-w-[320px] object-contain md:h-24" />
+      </div>
+      <div className="mb-4 mt-6 flex items-center justify-between gap-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
         <div className="h-px flex-1 bg-border" />
       </div>
-      <div className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-5">
         {SPONSOR_LOGOS.map((sponsor) => (
           <div key={sponsor.name} className="flex h-24 items-center justify-center bg-background p-3">
-            <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-16 max-w-full object-contain grayscale contrast-125 transition duration-300 hover:grayscale-0" />
+            <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-16 max-w-full object-contain" />
           </div>
         ))}
       </div>
