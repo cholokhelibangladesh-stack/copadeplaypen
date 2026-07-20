@@ -454,11 +454,19 @@ function SponsorWall() {
 function LiveRoom({ auction, player, players, participants, bids, allBids, profiles, isHost, userId, serverOffsetMs, onChange }: {
   auction: Auction; player: Player; players: Player[]; participants: Participant[]; bids: Bid[]; allBids: Bid[]; profiles: Record<string, string>; isHost: boolean; userId: string; serverOffsetMs: number | null; onChange: () => void;
 }) {
-  const highestBid = bids.length > 0 ? bids.reduce((a, b) => (a.amount > b.amount ? a : b)) : null;
-  const currentPrice = highestBid?.amount ?? player.base_price;
+  const highestBid = bids.length > 0 ? bids.reduce((a, b) => (Number(a.amount) > Number(b.amount) ? a : b)) : null;
+  const currentPrice = Number(highestBid?.amount ?? player.base_price);
+  const maxPrice = Number(player.max_price);
   const [placing, setPlacing] = useState(false);
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
+
+  // Wallet: each bidder starts with STARTING_WALLET; spend is the sum of players
+  // they've already won in this auction. Only shown to the viewer themselves.
+  const mySpent = players
+    .filter((p) => p.status === "sold" && p.sold_to === userId)
+    .reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
+  const myAvailable = STARTING_WALLET - mySpent;
 
   // 5-second countdown synced from the backend clock so host and bidders match.
   const COUNTDOWN = 5;
@@ -477,20 +485,6 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
-  const placeBid = async () => {
-    const amount = currentPrice + BID_INCREMENT;
-    if (amount > player.max_price) {
-      // Exceeded ceiling → no one wins, reschedule to end of list
-      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
-      await reschedulePlayer();
-      return;
-    }
-    setPlacing(true);
-    const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
-    setPlacing(false);
-    if (error) toast.error(error.message);
-  };
-
   const reschedulePlayer = async () => {
     const maxPos = Math.max(...players.map((p) => p.position));
     await supabase.from("players").update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 }).eq("id", player.id);
@@ -500,16 +494,42 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
   };
 
+  const placeBid = async () => {
+    const amount = currentPrice + BID_INCREMENT;
+    if (amount > maxPrice) {
+      // Exceeded ceiling → no one wins, reschedule to end of list
+      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
+      await reschedulePlayer();
+      return;
+    }
+    if (amount > myAvailable) {
+      toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
+      return;
+    }
+    setPlacing(true);
+    const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
+    setPlacing(false);
+    if (error) toast.error(error.message);
+  };
+
   const soldPlayer = async () => {
     if (!highestBid) return toast.error("No bids yet");
-    await supabase.from("players").update({ status: "sold", sold_to: highestBid.user_id, sold_price: highestBid.amount }).eq("id", player.id);
+    if (Number(highestBid.amount) > maxPrice) {
+      // Safety: never sell above ceiling — reschedule instead.
+      await reschedulePlayer();
+      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
+      return;
+    }
+    await supabase.from("players").update({ status: "sold", sold_to: highestBid.user_id, sold_price: Number(highestBid.amount) }).eq("id", player.id);
     const next = nextPending();
     if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
     toast.success(`SOLD to ${profiles[highestBid.user_id] ?? "bidder"}`);
   };
 
-  // Auto-sell when countdown hits zero (host-driven to avoid races)
+  // When the countdown hits zero: host resolves the block.
+  // If the highest bid would push the *next* increment over the ceiling AND
+  // is already at the ceiling, we still sell at the current legal bid.
   const autoFiredRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isHost) return;
@@ -532,7 +552,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   };
 
   const nextBid = currentPrice + BID_INCREMENT;
-  const nextBidOverCeiling = nextBid > player.max_price;
+  const nextBidOverCeiling = nextBid > maxPrice;
+  const nextBidOverBalance = nextBid > myAvailable;
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
