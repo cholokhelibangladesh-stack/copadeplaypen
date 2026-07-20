@@ -158,10 +158,16 @@ function Landing() {
               <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
               <div className="h-px flex-1 bg-border" />
             </div>
-            <div className="mt-8 grid grid-cols-2 gap-x-10 gap-y-10 sm:grid-cols-3">
+            <div className="mt-8 grid grid-cols-2 items-center justify-items-center gap-x-10 gap-y-12 sm:grid-cols-3">
               {SPONSOR_LOGOS.map((s) => (
-                <div key={s.name} className="flex h-16 items-center">
-                  <img src={s.url} alt={s.name} loading="lazy" className="max-h-14 max-w-full object-contain object-left" />
+                <div key={s.name} className="flex h-16 w-full items-center justify-center">
+                  <img
+                    src={s.url}
+                    alt={s.name}
+                    loading="lazy"
+                    className="max-h-14 max-w-full object-contain"
+                    style={{ transform: `scale(${s.scale ?? 1})`, transformOrigin: "center" }}
+                  />
                 </div>
               ))}
             </div>
