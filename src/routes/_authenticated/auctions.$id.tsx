@@ -3,9 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
-import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut } from "lucide-react";
+import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet } from "lucide-react";
 import { BID_INCREMENT } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
+
+export const STARTING_WALLET = 1200;
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
