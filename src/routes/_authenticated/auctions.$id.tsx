@@ -666,7 +666,6 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         </div>
       </div>
       </div>
-      <SponsorWall />
     </div>
   );
 }
