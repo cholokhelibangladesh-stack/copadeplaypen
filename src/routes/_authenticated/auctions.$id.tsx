@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
 import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight } from "lucide-react";
 import { BID_INCREMENT } from "@/lib/players-seed";
+import { COPA_LOGO_URL, SPONSOR_LOGOS } from "@/lib/brand-assets";
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
@@ -87,7 +88,9 @@ function AuctionRoom() {
         <div className="flex items-center gap-4">
           <Link to="/dashboard" className="text-xs uppercase tracking-[0.2em] text-silver-dim hover:text-silver">← Dashboard</Link>
           <span className="hidden text-border md:block">|</span>
-          <h1 className="display hidden text-2xl md:block">{auction.name}</h1>
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="hidden h-10 w-auto object-contain md:block" />
+          <span className="hidden text-border md:block">|</span>
+          <h1 className="display hidden text-xl md:block">{auction.name}</h1>
         </div>
         <div className="flex items-center gap-3">
           <StatusPill status={auction.status} />
@@ -101,7 +104,10 @@ function AuctionRoom() {
       </header>
 
       <div className="mx-auto max-w-7xl px-6 py-8 md:px-10">
-        <h1 className="display mb-8 text-5xl md:hidden">{auction.name}</h1>
+        <div className="mb-8 md:hidden">
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-auto w-full max-w-[320px] object-contain" />
+          <h1 className="display mt-4 text-4xl">{auction.name}</h1>
+        </div>
 
         {!approved && !isHost && (
           <div className="border border-silver-dim/40 bg-card p-12 text-center">
@@ -183,10 +189,11 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
   return (
     <div className="animate-rise">
       {/* Marquee header */}
-      <div className="relative overflow-hidden border border-silver/30 bg-gradient-to-br from-card via-background to-card p-8 md:p-12">
+      <div className="brand-aura relative overflow-hidden border border-silver/30 p-8 md:p-12">
         <div className="animate-shimmer absolute inset-0 opacity-40" />
         <div className="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>
+            <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="mb-8 h-auto w-full max-w-[360px] object-contain" />
             <p className="font-mono text-[10px] uppercase tracking-[0.5em] text-silver-dim">§ Host Console</p>
             <h2 className="display mt-4 text-6xl md:text-8xl leading-[0.85] text-chrome">The Room<br/>Awaits.</h2>
             <p className="mt-4 max-w-md text-sm text-muted-foreground">Approve bidders, review the roster, and drop the gavel when the floor is set.</p>
@@ -295,6 +302,7 @@ function HostLobby({ auction, players, participants, profiles, onChange }: { auc
           )}
         </div>
       </div>
+      <SponsorWall />
     </div>
   );
 }
@@ -325,6 +333,24 @@ function LobbyWaitingBidder({ participants, profiles }: { participants: Particip
   );
 }
 
+function SponsorWall() {
+  return (
+    <section className="mt-10 border border-border bg-card/60 p-5">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+      <div className="grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-6">
+        {SPONSOR_LOGOS.map((sponsor) => (
+          <div key={sponsor.name} className="flex h-24 items-center justify-center bg-background p-3">
+            <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-16 max-w-full object-contain grayscale contrast-125 transition duration-300 hover:grayscale-0" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ------- LIVE ROOM ------- */
 function LiveRoom({ auction, player, players, participants, bids, allBids, profiles, isHost, userId, serverOffsetMs, onChange }: {
   auction: Auction; player: Player; players: Player[]; participants: Participant[]; bids: Bid[]; allBids: Bid[]; profiles: Record<string, string>; isHost: boolean; userId: string; serverOffsetMs: number | null; onChange: () => void;
@@ -346,8 +372,9 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   const elapsed = highestBid && serverOffsetMs !== null
     ? Math.min(COUNTDOWN, Math.max(0, ((now + serverOffsetMs) - Date.parse(highestBid.created_at)) / 1000))
     : 0;
-  const secondsLeft = highestBid && serverOffsetMs !== null ? Math.max(0, Math.ceil(COUNTDOWN - elapsed)) : COUNTDOWN;
+  const secondsLeft = highestBid && serverOffsetMs !== null ? Math.min(COUNTDOWN, Math.max(0, Math.ceil(COUNTDOWN - elapsed))) : COUNTDOWN;
   const progress = highestBid && serverOffsetMs !== null ? elapsed / COUNTDOWN : 0; // 0 → 1
+  const timerLabel = String(secondsLeft).padStart(2, "0");
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
@@ -414,7 +441,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
       {/* Center Stage */}
       <div className="space-y-6">
-        <div className="relative overflow-hidden border border-silver/40 bg-gradient-to-br from-card to-background p-8 md:p-12 animate-rise">
+        <div className="brand-aura relative overflow-hidden border border-silver/40 p-8 md:p-12 animate-rise">
           <div className="animate-shimmer absolute inset-0" />
           <div className="relative">
             <div className="flex items-center justify-between">
@@ -443,7 +470,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 )}
               </div>
               <div className="flex flex-col items-end">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">5 second countdown</p>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-silver-dim">Bid timer · 5 seconds</p>
                 <div className="relative mt-3 h-32 w-32 md:h-40 md:w-40">
                   <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
                     <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3" className="text-border" />
@@ -456,13 +483,13 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                     />
                   </svg>
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className={`display text-5xl md:text-6xl tabular-nums ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`}>
-                      {countdownActive ? secondsLeft : COUNTDOWN}
+                    <span className={`display text-5xl tabular-nums md:text-6xl ${countdownActive && secondsLeft <= 2 ? "text-destructive" : "text-chrome"}`} aria-label={`${secondsLeft} seconds left`}>
+                      {countdownActive ? `${timerLabel}s` : "05s"}
                     </span>
                   </div>
                 </div>
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
-                  {countdownActive ? (secondsLeft === 0 ? "Going once…" : "5-sec bid window") : "Awaiting first bid"}
+                  {countdownActive ? (secondsLeft === 0 ? "Sold window closed" : "seconds left of 05") : "Awaiting first bid"}
                 </p>
               </div>
             </div>
@@ -503,6 +530,9 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
       {/* Sidebar: bid feed + queue */}
       <div className="space-y-6">
+        <div className="border border-border bg-card p-5">
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="mx-auto h-auto w-full max-w-[260px] object-contain" />
+        </div>
         <div className="border border-border bg-card">
           <div className="border-b border-border p-4">
             <p className="font-mono text-[10px] text-silver-dim">§ LIVE FEED</p>
@@ -541,6 +571,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
             ))}
           </ul>
         </div>
+        <SponsorWall />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT } from "@/lib/format";
 import { SEED_PLAYERS } from "@/lib/players-seed";
+import { COPA_LOGO_URL } from "@/lib/brand-assets";
 
 type Auction = {
   id: string;
@@ -82,8 +83,7 @@ function Dashboard() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/80 px-6 py-4 backdrop-blur md:px-12">
         <Link to="/" className="flex items-center gap-3">
-          <div className="h-2 w-2 rounded-full bg-silver" />
-          <span className="text-[11px] uppercase tracking-[0.35em] text-silver">Copa De Playpen</span>
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="h-10 w-auto object-contain" />
         </Link>
         <div className="flex items-center gap-4">
           <span className="hidden font-mono text-[11px] uppercase tracking-widest text-muted-foreground md:block">{displayName}</span>
@@ -95,6 +95,7 @@ function Dashboard() {
         {/* Hero */}
         <section className="grid gap-10 border-b border-border pb-14 md:grid-cols-[1.4fr_1fr] md:items-end">
           <div>
+            <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="mb-8 h-auto w-full max-w-[360px] object-contain" />
             <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-silver-dim">Welcome back</p>
             <h1 className="display mt-4 text-6xl leading-[0.9] text-chrome md:text-8xl">{displayName || "Bidder"}.</h1>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">

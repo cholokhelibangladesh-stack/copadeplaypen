@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { COPA_LOGO_URL, SPONSOR_LOGOS } from "@/lib/brand-assets";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -21,10 +22,9 @@ function Landing() {
       </div>
 
       {/* Nav */}
-      <header className="relative z-10 flex items-center justify-between border-b border-border/50 px-6 py-5 md:px-12">
+      <header className="relative z-10 flex items-center justify-between border-b border-border/50 px-6 py-4 md:px-12">
         <div className="flex items-center gap-3">
-          <div className="h-2 w-2 rounded-full bg-silver animate-pulse-ring" />
-          <span className="text-xs uppercase tracking-[0.3em] text-silver">Copa De Playpen</span>
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="h-11 w-auto object-contain" />
         </div>
         <nav className="flex items-center gap-2 md:gap-6">
           <a href="#how" className="hidden text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground md:block">How it works</a>
@@ -36,8 +36,9 @@ function Landing() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 px-6 pt-20 pb-32 md:px-12 md:pt-32">
+      <section className="relative z-10 px-6 pt-16 pb-28 md:px-12 md:pt-24">
         <div className="mx-auto max-w-6xl">
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="animate-rise h-auto w-full max-w-[520px] object-contain drop-shadow-2xl" />
           <p className="animate-rise text-xs uppercase tracking-[0.5em] text-silver-dim" style={{ animationDelay: "0ms" }}>
             EST · MMXXVI · The Fantasy Draft, Elevated
           </p>
@@ -56,6 +57,19 @@ function Landing() {
                 <div className="animate-shimmer absolute inset-0" />
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="relative z-10 border-y border-border/50 px-6 py-10 md:px-12">
+        <div className="mx-auto max-w-6xl">
+          <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
+          <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-6">
+            {SPONSOR_LOGOS.map((sponsor) => (
+              <div key={sponsor.name} className="flex h-28 items-center justify-center bg-card p-4">
+                <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-20 max-w-full object-contain grayscale contrast-125 transition duration-300 hover:grayscale-0" />
+              </div>
+            ))}
           </div>
         </div>
       </section>
