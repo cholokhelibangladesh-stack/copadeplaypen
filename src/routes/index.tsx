@@ -40,30 +40,123 @@ function Landing() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 px-6 pt-16 pb-28 md:px-12 md:pt-24">
-        <div className="mx-auto max-w-6xl">
-          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="animate-rise h-auto w-full max-w-[520px] object-contain drop-shadow-2xl" />
-          <p className="animate-rise text-xs uppercase tracking-[0.5em] text-silver-dim" style={{ animationDelay: "0ms" }}>
-            EST · MMXXVI · The Fantasy Draft, Elevated
-          </p>
-          <h1 className="display mt-8 text-[clamp(4rem,15vw,14rem)] font-bold leading-[0.85]">
-            <span className="animate-rise block text-chrome" style={{ animationDelay: "100ms" }}>COPA</span>
-            <span className="animate-rise block italic font-light text-silver-dim" style={{ animationDelay: "200ms", fontFamily: "'Inter', serif", letterSpacing: "-0.04em" }}>de</span>
-            <span className="animate-rise block text-silver-gradient" style={{ animationDelay: "300ms" }}>PLAYPEN</span>
+      <section className="relative z-10 overflow-hidden px-6 pt-14 pb-32 md:px-12 md:pt-20">
+        {/* Animated grid backdrop */}
+        <div className="pointer-events-none absolute inset-0 hero-grid" />
+
+        {/* Vertical rail — left */}
+        <div className="pointer-events-none absolute left-4 top-24 hidden flex-col items-center gap-3 md:flex">
+          <div className="h-2 w-2 rounded-full bg-silver animate-ticker-pulse" />
+          <div className="h-24 w-px bg-gradient-to-b from-silver/60 to-transparent" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim" style={{ writingMode: "vertical-rl" }}>
+            Lot · 001 / Live
+          </span>
+        </div>
+
+        {/* Corner brackets */}
+        <div className="pointer-events-none absolute right-6 top-6 h-8 w-8 border-r border-t border-silver/40 md:right-12 md:top-10" />
+        <div className="pointer-events-none absolute left-6 bottom-24 h-8 w-8 border-b border-l border-silver/40 md:left-12" />
+
+        {/* Floating orbit (right side) */}
+        <div className="pointer-events-none absolute -right-32 top-20 hidden h-[520px] w-[520px] lg:block">
+          <div className="absolute inset-0 animate-orbit-spin">
+            <div className="absolute inset-0 rounded-full border border-silver/15" />
+            <div className="absolute inset-8 rounded-full border border-silver/10" />
+            <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1 h-2 w-2 rounded-full bg-silver shadow-[0_0_20px_2px_rgba(200,212,238,0.6)]" />
+          </div>
+          <div className="absolute inset-16 animate-orbit-reverse">
+            <div className="absolute inset-0 rounded-full border border-dashed border-silver/20" />
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_16px_2px_oklch(0.68_0.14_260_/_0.7)]" />
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim animate-ticker-pulse">◉ live floor</div>
+          </div>
+        </div>
+
+        <div className="relative mx-auto max-w-6xl">
+          {/* Top meta row */}
+          <div className="animate-rise mb-10 flex flex-wrap items-center gap-4 md:gap-6">
+            <span className="relative flex items-center gap-2 border border-silver/40 bg-background/60 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.3em] text-silver backdrop-blur">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+              </span>
+              On Air
+            </span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">EST · MMXXVI</span>
+            <span className="hidden font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim sm:inline">/ The Fantasy Draft, Elevated</span>
+          </div>
+
+          {/* Massive display headline with mixed typography */}
+          <h1 className="display relative text-[clamp(4rem,15vw,14rem)] font-bold leading-[0.82]">
+            <span className="animate-rise block text-chrome" style={{ animationDelay: "80ms" }}>
+              COPA
+              <span className="ml-4 hidden align-super font-mono text-[0.12em] tracking-[0.4em] text-silver-dim md:inline-block">◤ 001</span>
+            </span>
+            <span
+              className="animate-rise block italic font-light text-silver-dim"
+              style={{ animationDelay: "180ms", fontFamily: "'Instrument Serif', 'Cormorant Garamond', serif", letterSpacing: "-0.04em" }}
+            >
+              de<span className="ml-6 inline-block h-[0.08em] w-[0.6em] translate-y-[-0.3em] bg-silver align-middle" />
+            </span>
+            <span className="animate-rise flex items-end gap-4 text-silver-gradient" style={{ animationDelay: "280ms" }}>
+              PLAYPEN
+            </span>
           </h1>
-          <div className="animate-rise mt-12 flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between" style={{ animationDelay: "500ms" }}>
-            <p className="max-w-lg text-lg leading-relaxed text-muted-foreground md:text-xl">
-              A live auction house for football drafts. One host. Up to fifteen bidders. A gavel, in real time — and the sound of your rivals folding.
-            </p>
-            <div className="flex gap-3">
-              <Link to={signedIn ? "/dashboard" : "/auth"} className="group relative overflow-hidden border border-silver bg-foreground px-8 py-4 text-xs font-bold uppercase tracking-[0.25em] text-background transition-transform hover:scale-[1.02]">
-                <span className="relative z-10">{signedIn ? "Open Dashboard" : "Enter The Room"}</span>
+
+          {/* Stat strip */}
+          <div className="animate-rise mt-10 grid grid-cols-2 gap-px border border-border bg-border/60 md:grid-cols-4" style={{ animationDelay: "420ms" }}>
+            {[
+              { k: "Bidders", v: "15", s: "max / room" },
+              { k: "Timer", v: "05s", s: "per bid" },
+              { k: "Increment", v: "+10", s: "৳ locked" },
+              { k: "Host", v: "01", s: "gavel" },
+            ].map((s) => (
+              <div key={s.k} className="group relative flex items-baseline justify-between bg-background/70 px-5 py-4 backdrop-blur transition-colors hover:bg-card">
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.35em] text-silver-dim">{s.k}</p>
+                  <p className="display mt-1 text-3xl text-chrome md:text-4xl">{s.v}</p>
+                </div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">{s.s}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Sub + CTA row */}
+          <div
+            className="animate-rise mt-12 flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between"
+            style={{ animationDelay: "520ms" }}
+          >
+            <div className="max-w-xl">
+              <p className="text-lg leading-relaxed text-muted-foreground md:text-xl">
+                A live auction house for football drafts. One host. Up to fifteen bidders. A gavel, in real time —
+                <span className="italic text-silver"> and the sound of your rivals folding.</span>
+              </p>
+              <div className="mt-6 flex items-center gap-4">
+                <div className="flex -space-x-2">
+                  {[0,1,2,3].map((i) => (
+                    <div key={i} className="h-7 w-7 rounded-full border border-background bg-gradient-to-br from-silver to-silver-dim" style={{ opacity: 1 - i * 0.15 }} />
+                  ))}
+                </div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">
+                  <span className="animate-price-flicker inline-block text-silver">◉</span> rooms open now
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col items-start gap-3">
+              <Link
+                to={signedIn ? "/dashboard" : "/auth"}
+                className="group relative overflow-hidden border border-silver bg-foreground px-10 py-4 text-xs font-bold uppercase tracking-[0.3em] text-background transition-transform hover:scale-[1.02]"
+              >
+                <span className="relative z-10">{signedIn ? "Open Dashboard →" : "Enter The Room →"}</span>
                 <div className="animate-shimmer absolute inset-0" />
               </Link>
+              <a href="#how" className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim hover:text-foreground">↓ Scroll for the ritual</a>
             </div>
           </div>
         </div>
       </section>
+
 
       <section className="relative z-10 border-y border-border/50 px-6 py-12 md:px-12">
         <div className="mx-auto max-w-6xl">
