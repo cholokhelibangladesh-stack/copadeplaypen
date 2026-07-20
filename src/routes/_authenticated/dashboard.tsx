@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT } from "@/lib/format";
 import { SEED_PLAYERS } from "@/lib/players-seed";
-import { COPA_LOGO_URL } from "@/lib/brand-assets";
+import { COPA_LOGO_URL, TITLE_SPONSOR } from "@/lib/brand-assets";
 
 type Auction = {
   id: string;
@@ -86,6 +86,10 @@ function Dashboard() {
           <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="h-10 w-auto object-contain" />
         </Link>
         <div className="flex items-center gap-4">
+          <div className="hidden items-center gap-2 border-l border-border pl-4 md:flex">
+            <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
+            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-9 w-auto object-contain" />
+          </div>
           <span className="hidden font-mono text-[11px] uppercase tracking-widest text-muted-foreground md:block">{displayName}</span>
           <button onClick={signOut} className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.25em] transition hover:border-silver hover:bg-card">Sign out</button>
         </div>

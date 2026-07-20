@@ -93,6 +93,10 @@ function AuctionRoom() {
           <h1 className="display hidden text-xl md:block">{auction.name}</h1>
         </div>
         <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-2 border-r border-border pr-3 md:flex">
+            <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
+            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-9 w-auto object-contain" />
+          </div>
           <StatusPill status={auction.status} />
           <button
             onClick={() => { navigator.clipboard.writeText(auction.join_code); toast.success("Code copied"); }}
