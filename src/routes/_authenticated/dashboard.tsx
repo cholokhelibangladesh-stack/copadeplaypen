@@ -81,36 +81,40 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/80 px-6 py-4 backdrop-blur md:px-12">
+      <header className="mx-auto flex max-w-[1400px] items-center justify-between px-8 py-8 md:px-16">
         <Link to="/" className="flex items-center gap-3">
-          <img src={COPA_LOGO_URL} alt="Copa De Playpen logo" className="h-10 w-auto object-contain" />
+          <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-8 w-auto object-contain" />
         </Link>
-        <div className="flex items-center gap-4">
-          <div className="hidden items-center gap-2 border-l border-border pl-4 md:flex">
-            <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-silver-dim">Title</span>
-            <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-9 w-auto object-contain" />
-          </div>
-          <span className="hidden font-mono text-[11px] uppercase tracking-widest text-muted-foreground md:block">{displayName}</span>
-          <button onClick={signOut} className="border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.25em] transition hover:border-silver hover:bg-card">Sign out</button>
+        <div className="flex items-center gap-8">
+          <img src={TITLE_SPONSOR.url} alt={TITLE_SPONSOR.name} className="hidden h-7 w-auto object-contain md:block" />
+          <span className="hidden font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim md:block">{displayName}</span>
+          <button onClick={signOut} className="text-[10px] uppercase tracking-[0.3em] text-silver-dim underline underline-offset-8 decoration-transparent hover:decoration-silver-dim">Sign out</button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-14 md:px-12 md:py-20">
+      <main className="mx-auto max-w-[1400px] px-8 py-16 md:px-16 md:py-24">
         {/* Hero */}
-        <section className="grid gap-10 border-b border-border pb-14 md:grid-cols-[1.4fr_1fr] md:items-end">
-          <div>
-            <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="mb-8 h-auto w-full max-w-[360px] object-contain" />
-            <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-silver-dim">Welcome back</p>
-            <h1 className="display mt-4 text-6xl leading-[0.9] text-chrome md:text-8xl">{displayName || "Bidder"}.</h1>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Host a room to run the gavel, or drop a code to join a live floor. Everything moves in real time.
+        <section className="grid gap-16 border-b border-border pb-24 md:grid-cols-12">
+          <div className="md:col-span-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Dashboard</p>
+          </div>
+          <div className="md:col-span-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Welcome back</p>
+            <h1 className="display mt-6 text-[clamp(3rem,9vw,7rem)] font-light leading-[0.92] tracking-[-0.02em]">
+              {displayName || "Bidder"}<span className="italic font-extralight text-silver-dim" style={{ fontFamily: "'Instrument Serif', serif" }}>.</span>
+            </h1>
+            <p className="mt-8 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Host a room to run the gavel, or drop a code to join a live floor.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-px border border-border bg-border">
-            <MiniStat label="Rooms" value={totalRooms.toString().padStart(2, "0")} />
-            <MiniStat label="Live now" value={liveRooms.toString().padStart(2, "0")} accent={liveRooms > 0} />
+          <div className="md:col-span-2 md:text-right">
+            <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-silver-dim">Rooms</p>
+            <p className="display mt-3 text-4xl font-light">{totalRooms.toString().padStart(2, "0")}</p>
+            <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.35em] text-silver-dim">Live now</p>
+            <p className={`display mt-3 text-4xl font-light ${liveRooms > 0 ? "text-foreground" : "text-silver-dim"}`}>{liveRooms.toString().padStart(2, "0")}</p>
           </div>
         </section>
+
 
         {/* Actions */}
         <section className="mt-14">

@@ -67,57 +67,41 @@
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { background-color: oklch(0.10 0.06 265); }
+  html { background-color: oklch(0.10 0.05 265); }
   body {
     color: var(--color-foreground);
     background:
-      radial-gradient(ellipse at 20% -10%, oklch(0.36 0.16 268 / 0.55), transparent 55%),
-      radial-gradient(ellipse at 80% 110%, oklch(0.30 0.14 262 / 0.55), transparent 55%),
-      linear-gradient(180deg, oklch(0.12 0.06 265) 0%, oklch(0.08 0.05 265) 50%, oklch(0.14 0.07 265) 100%);
+      radial-gradient(ellipse at 50% -20%, oklch(0.22 0.09 268 / 0.55), transparent 60%),
+      linear-gradient(180deg, oklch(0.10 0.05 265) 0%, oklch(0.08 0.04 265) 100%);
     background-attachment: fixed;
     min-height: 100vh;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.03em; }
-  ::selection { background: var(--color-accent); color: var(--color-background); }
+  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.01em; }
+  ::selection { background: var(--color-silver); color: var(--color-background); }
 }
 
 @utility text-silver-gradient {
-  background: linear-gradient(180deg, #f5f7ff 0%, #a8b4d4 50%, #6b78a3 100%);
+  background: linear-gradient(180deg, #eef1fb 0%, #b7c0dc 60%, #7a86ac 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* Minimalist: flat foreground, no chrome sheen */
 @utility text-chrome {
-  background: linear-gradient(180deg, #ffffff 0%, #c8d4ee 40%, #6a7ba8 60%, #e5ecff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-foreground);
 }
 
-@utility grain {
-  position: relative;
-  &::before {
-    content: "";
-    position: absolute; inset: 0;
-    background-image: radial-gradient(oklch(1 0 0 / 0.03) 1px, transparent 1px);
-    background-size: 3px 3px;
-    pointer-events: none;
-    mix-blend-mode: overlay;
-  }
-}
+@utility grain { position: relative; }
 
 @utility brand-aura {
-  background:
-    radial-gradient(circle at 50% 0%, oklch(0.48 0.20 268 / 0.55), transparent 55%),
-    radial-gradient(circle at 80% 90%, oklch(0.32 0.14 258 / 0.45), transparent 55%),
-    linear-gradient(180deg, oklch(0.22 0.09 265), oklch(0.12 0.06 265));
+  background: linear-gradient(180deg, oklch(0.16 0.07 265), oklch(0.10 0.05 265));
 }
 
 @utility deep-blue-gradient {
-  background: linear-gradient(135deg, oklch(0.22 0.10 268) 0%, oklch(0.14 0.07 262) 50%, oklch(0.08 0.05 265) 100%);
+  background: linear-gradient(135deg, oklch(0.18 0.08 268) 0%, oklch(0.10 0.05 262) 100%);
 }
 
 
