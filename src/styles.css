@@ -142,6 +142,26 @@
   from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: translateX(0); }
 }
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ticker-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes drift-grid {
+  from { background-position: 0 0; }
+  to { background-position: 80px 80px; }
+}
+@keyframes price-flicker {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.3; }
+}
 
 .animate-marquee { animation: marquee 40s linear infinite; }
 .animate-shimmer {
@@ -152,3 +172,17 @@
 .animate-pulse-ring { animation: pulse-ring 2s cubic-bezier(0.4,0,0.6,1) infinite; }
 .animate-rise { animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-slide-in { animation: slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-float-slow { animation: float-slow 8s ease-in-out infinite; }
+.animate-orbit-spin { animation: orbit-spin 30s linear infinite; }
+.animate-orbit-reverse { animation: orbit-spin 45s linear infinite reverse; }
+.animate-ticker-pulse { animation: ticker-pulse 1.6s ease-in-out infinite; }
+.animate-price-flicker { animation: price-flicker 4s ease-in-out infinite; }
+
+@utility hero-grid {
+  background-image:
+    linear-gradient(to right, oklch(0.86 0.02 250 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.86 0.02 250 / 0.06) 1px, transparent 1px);
+  background-size: 80px 80px;
+  animation: drift-grid 20s linear infinite;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 40%, transparent 100%);
+}
