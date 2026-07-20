@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { COPA_LOGO_URL, SPONSOR_LOGOS } from "@/lib/brand-assets";
+import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
 export const Route = createFileRoute("/")({
   component: Landing,
@@ -61,13 +61,23 @@ function Landing() {
         </div>
       </section>
 
-      <section className="relative z-10 border-y border-border/50 px-6 py-10 md:px-12">
+      <section className="relative z-10 border-y border-border/50 px-6 py-12 md:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
-          <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-6">
+          <div className="flex flex-col items-center gap-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Title Sponsor</p>
+            <div className="flex items-center justify-center rounded-sm border border-border bg-card/60 px-10 py-6">
+              <img src={TITLE_SPONSOR.url} alt={`${TITLE_SPONSOR.name} logo`} className="h-24 w-auto max-w-[380px] object-contain md:h-28" />
+            </div>
+          </div>
+          <div className="mt-10 flex items-center gap-4">
+            <div className="h-px flex-1 bg-border" />
+            <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-3 lg:grid-cols-5">
             {SPONSOR_LOGOS.map((sponsor) => (
               <div key={sponsor.name} className="flex h-28 items-center justify-center bg-card p-4">
-                <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-20 max-w-full object-contain grayscale contrast-125 transition duration-300 hover:grayscale-0" />
+                <img src={sponsor.url} alt={`${sponsor.name} sponsor logo`} loading="lazy" className="max-h-20 max-w-full object-contain" />
               </div>
             ))}
           </div>
