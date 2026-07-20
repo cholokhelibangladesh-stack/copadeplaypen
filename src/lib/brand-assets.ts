@@ -1,5 +1,5 @@
 import copaLogoAsset from "@/assets/copa-logo-v2.png.asset.json";
-import sponsorJtclAsset from "@/assets/sponsor-jtcl.png.asset.json";
+import sponsorJtclAsset from "@/assets/sponsor-jtcl-white.png.asset.json";
 import sponsorEuphoriaAsset from "@/assets/sponsor-euphoria-v2.png.asset.json";
 import sponsorUnifiedAsset from "@/assets/sponsor-unified-v2.png.asset.json";
 import sponsorMsiAsset from "@/assets/sponsor-msi-v2.png.asset.json";
@@ -15,12 +15,14 @@ export const TITLE_SPONSOR = {
   url: sponsorJtclAsset.url,
 };
 
-// Other sponsors (equal weight)
-export const SPONSOR_LOGOS = [
+export type Sponsor = { name: string; url: string; scale?: number };
+
+// Other sponsors — `scale` lets a logo render larger inside its tile.
+export const SPONSOR_LOGOS: Sponsor[] = [
   { name: "DBox Academy", url: sponsorDboxAsset.url },
-  { name: "Unified Information Technology Limited", url: sponsorUnifiedAsset.url },
+  { name: "Unified Information Technology Limited", url: sponsorUnifiedAsset.url, scale: 1.35 },
   { name: "MSI", url: sponsorMsiAsset.url },
-  { name: "Euphoria", url: sponsorEuphoriaAsset.url },
+  { name: "Euphoria", url: sponsorEuphoriaAsset.url, scale: 1.4 },
   { name: "Orjon", url: sponsorOrjonAsset.url },
   { name: "Arch", url: sponsorArchAsset.url },
 ];
