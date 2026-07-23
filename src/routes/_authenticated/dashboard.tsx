@@ -26,7 +26,9 @@ function Dashboard() {
   const [hosted, setHosted] = useState<Auction[]>([]);
   const [joined, setJoined] = useState<Auction[]>([]);
   const [newName, setNewName] = useState("");
+  const [hostAlias, setHostAlias] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  const [joinAlias, setJoinAlias] = useState("");
   const [loading, setLoading] = useState(false);
 
   const load = async () => {
@@ -44,10 +46,21 @@ function Dashboard() {
 
   useEffect(() => { load(); }, []);
 
+  const saveAlias = async (raw: string) => {
+    const alias = raw.trim().slice(0, 32);
+    if (!alias) return false;
+    const { error } = await supabase.from("profiles").update({ display_name: alias }).eq("id", userId);
+    if (error) { toast.error(error.message); return false; }
+    setDisplayName(alias);
+    return true;
+  };
+
   const createAuction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
+    if (!hostAlias.trim()) return toast.error("Pick a display name for this auction");
     setLoading(true);
+    if (!(await saveAlias(hostAlias))) { setLoading(false); return; }
     const { data, error } = await supabase.from("auctions").insert({ name: newName.trim(), host_id: userId }).select().single();
     if (error || !data) { setLoading(false); return toast.error(error?.message ?? "Failed"); }
     const rows = SEED_PLAYERS.map((p, i) => ({ auction_id: data.id, name: p.name, base_price: p.base_price, max_price: p.max_price, position: i }));
@@ -62,7 +75,9 @@ function Dashboard() {
     e.preventDefault();
     const code = joinCode.trim().toUpperCase();
     if (!code) return;
+    if (!joinAlias.trim()) return toast.error("Pick a display name for this auction");
     setLoading(true);
+    if (!(await saveAlias(joinAlias))) { setLoading(false); return; }
     const { data: rows, error: e1 } = await supabase.rpc("lookup_auction_by_code", { _code: code });
     const a = Array.isArray(rows) ? rows[0] : null;
     if (e1 || !a) { setLoading(false); return toast.error("Invalid code"); }
@@ -129,17 +144,29 @@ function Dashboard() {
               </div>
               <h2 className="display mt-6 text-4xl leading-tight md:text-5xl">Open a room</h2>
               <p className="mt-3 text-sm text-muted-foreground">Your player list loads automatically. You'll get a 6-char code to share.</p>
-              <div className="mt-auto pt-8">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Room name</label>
-                <input
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Draft Night I"
-                  className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
-                />
+              <div className="mt-auto space-y-5 pt-8">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Room name</label>
+                  <input
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="e.g. Draft Night I"
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Display name · this auction</label>
+                  <input
+                    value={hostAlias}
+                    onChange={(e) => setHostAlias(e.target.value)}
+                    placeholder={displayName || "How bidders will see you"}
+                    maxLength={32}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                </div>
                 <button
-                  disabled={loading || !newName.trim()}
-                  className="mt-6 flex w-full items-center justify-center gap-2 border border-silver bg-foreground px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] text-background transition hover:bg-silver disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={loading || !newName.trim() || !hostAlias.trim()}
+                  className="flex w-full items-center justify-center gap-2 border border-silver bg-foreground px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] text-background transition hover:bg-silver disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Create auction <span aria-hidden>→</span>
                 </button>
@@ -153,18 +180,30 @@ function Dashboard() {
               </div>
               <h2 className="display mt-6 text-4xl leading-tight md:text-5xl">Join a room</h2>
               <p className="mt-3 text-sm text-muted-foreground">Enter the 6-character code from your host to request a seat at the table.</p>
-              <div className="mt-auto pt-8">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Join code</label>
-                <input
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder="——————"
-                  maxLength={6}
-                  className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-center font-mono text-2xl tracking-[0.6em] outline-none transition focus:border-silver"
-                />
+              <div className="mt-auto space-y-5 pt-8">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Join code</label>
+                  <input
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    placeholder="——————"
+                    maxLength={6}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-center font-mono text-2xl tracking-[0.6em] outline-none transition focus:border-silver"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Display name · this auction</label>
+                  <input
+                    value={joinAlias}
+                    onChange={(e) => setJoinAlias(e.target.value)}
+                    placeholder={displayName || "How the room will see you"}
+                    maxLength={32}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                </div>
                 <button
-                  disabled={loading || joinCode.trim().length !== 6}
-                  className="mt-6 flex w-full items-center justify-center gap-2 border border-silver bg-transparent px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] transition hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={loading || joinCode.trim().length !== 6 || !joinAlias.trim()}
+                  className="flex w-full items-center justify-center gap-2 border border-silver bg-transparent px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] transition hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Request seat <span aria-hidden>→</span>
                 </button>
