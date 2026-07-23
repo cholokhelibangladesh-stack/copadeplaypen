@@ -464,10 +464,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   // Wallet: each bidder starts with STARTING_WALLET; spend is the sum of players
   // they've already won in this auction. Only shown to the viewer themselves.
-  const mySpent = players
-    .filter((p) => p.status === "sold" && p.sold_to === userId)
-    .reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
+  const myTeam = players.filter((p) => p.status === "sold" && p.sold_to === userId);
+  const mySpent = myTeam.reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
   const myAvailable = STARTING_WALLET - mySpent;
+  const myWins = myTeam.length;
+  const teamFull = myWins >= MAX_TEAM_WINS;
 
   // 8-second countdown synced from the backend clock so host and bidders match.
   const COUNTDOWN = 8;
