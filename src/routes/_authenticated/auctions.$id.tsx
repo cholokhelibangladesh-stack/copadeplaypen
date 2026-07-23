@@ -656,8 +656,8 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                     </span>
                   </div>
                 </div>
-                <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-silver-dim">
-                  {countdownActive ? (secondsLeft === 0 ? "Sold window closed" : "seconds left of 08") : "Awaiting first bid"}
+                <p className={`mt-2 font-mono text-[10px] uppercase tracking-widest ${isPaused ? "text-destructive" : "text-silver-dim"}`}>
+                  {isPaused ? "⏸ Paused" : countdownActive ? (secondsLeft === 0 ? "Sold window closed" : "seconds left of 08") : "Awaiting first bid"}
                 </p>
               </div>
             </div>
