@@ -806,50 +806,69 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 }
 
 /* ------- ENDED ------- */
-function EndedView({ players, profiles }: { players: Player[]; profiles: Record<string, string> }) {
+function EndedView({ players, participants, profiles }: { players: Player[]; participants: Participant[]; profiles: Record<string, string> }) {
+  const approved = participants.filter((p) => p.approved);
   const sold = players.filter((p) => p.status === "sold");
-  const totals = sold.reduce<Record<string, number>>((acc, p) => {
-    if (p.sold_to && p.sold_price) acc[p.sold_to] = (acc[p.sold_to] ?? 0) + Number(p.sold_price);
-    return acc;
-  }, {});
-  return (
-    <div className="animate-rise">
-      <p className="text-xs uppercase tracking-[0.4em] text-silver-dim">Final Gavel</p>
-      <h2 className="display mt-4 text-6xl md:text-8xl text-chrome">Room Closed.</h2>
 
-      <div className="mt-16 grid gap-8 lg:grid-cols-2">
-        <div className="border border-border bg-card">
-          <div className="border-b border-border p-5">
-            <h3 className="display text-2xl">Results</h3>
+  // Group won players by bidder
+  const teams = approved.map((pt) => {
+    const roster = sold.filter((p) => p.sold_to === pt.user_id);
+    const spent = roster.reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
+    return {
+      userId: pt.user_id,
+      name: profiles[pt.user_id] ?? "Bidder",
+      roster,
+      spent,
+      remaining: STARTING_WALLET - spent,
+    };
+  }).sort((a, b) => b.roster.length - a.roster.length || b.spent - a.spent);
+
+  return (
+    <div className="animate-rise space-y-12">
+      <div>
+        <p className="text-xs uppercase tracking-[0.4em] text-silver-dim">Final Gavel</p>
+        <h2 className="display mt-4 text-6xl md:text-8xl text-chrome">Room Closed.</h2>
+        <p className="mt-4 max-w-xl text-sm text-muted-foreground">Wallets are now public. Every squad below shows the players won, the price paid, and the balance left in the treasury.</p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {teams.map((t) => (
+          <div key={t.userId} className="glass rounded-2xl overflow-hidden">
+            <div className="border-b border-white/10 px-6 py-5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Manager</p>
+              <h3 className="display mt-1 text-3xl">{t.name}</h3>
+              <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Squad</p>
+                  <p className="display mt-1 text-xl">{t.roster.length}<span className="text-silver-dim">/{MAX_TEAM_WINS}</span></p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Spent</p>
+                  <p className="display mt-1 text-xl text-chrome">{formatBDT(t.spent)}</p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Left</p>
+                  <p className="display mt-1 text-xl text-silver">{formatBDT(t.remaining)}</p>
+                </div>
+              </div>
+            </div>
+            {t.roster.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">No players won.</p>
+            ) : (
+              <ul>
+                {t.roster.map((p, i) => (
+                  <li key={p.id} className="flex items-center justify-between border-b border-white/5 px-6 py-3 last:border-0">
+                    <span className="flex min-w-0 items-center gap-4">
+                      <span className="font-mono text-[10px] text-silver-dim w-6">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="display truncate text-lg">{p.name}</span>
+                    </span>
+                    <span className="font-mono text-sm text-silver">{formatBDT(p.sold_price ?? 0)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <ul>
-            {sold.map((p) => (
-              <li key={p.id} className="flex items-center justify-between border-b border-border/40 px-5 py-3">
-                <span className="display text-lg">{p.name}</span>
-                <span className="text-right">
-                  <div className="font-mono text-sm text-silver">{formatBDT(p.sold_price ?? 0)}</div>
-                  <div className="font-mono text-[10px] uppercase text-silver-dim">{p.sold_to ? profiles[p.sold_to] : ""}</div>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="border border-border bg-card">
-          <div className="border-b border-border p-5">
-            <h3 className="display text-2xl">Standings</h3>
-          </div>
-          <ul>
-            {Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([uid, sum], i) => (
-              <li key={uid} className="flex items-center justify-between border-b border-border/40 px-5 py-4">
-                <span className="flex items-center gap-4">
-                  <span className="display text-3xl text-silver-dim">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="display text-xl">{profiles[uid] ?? "Bidder"}</span>
-                </span>
-                <span className="font-mono text-sm text-silver">{formatBDT(sum)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        ))}
       </div>
     </div>
   );
