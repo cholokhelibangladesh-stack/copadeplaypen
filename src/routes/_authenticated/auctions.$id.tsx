@@ -539,6 +539,20 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft, countdownActive, highestBid?.id, player.id, isHost]);
 
+  // Host: any over-ceiling bid immediately reschedules the player
+  // and loads the next one — no manual click, no waiting for the timer.
+  useEffect(() => {
+    if (!isHost) return;
+    if (!highestBid) return;
+    if (Number(highestBid.amount) <= maxPrice) return;
+    const key = `resched:${player.id}:${highestBid.id}`;
+    if (autoFiredRef.current === key) return;
+    autoFiredRef.current = key;
+    toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
+    reschedulePlayer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highestBid?.id, player.id, isHost, maxPrice]);
+
 
   const skipPlayer = async () => {
     if (!confirm(`Skip ${player.name} without selling?`)) return;
