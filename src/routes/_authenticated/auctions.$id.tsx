@@ -669,7 +669,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
-              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Exceeds ceiling — will reschedule</div>}
+              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
               {!nextBidOverCeiling && nextBidOverBalance && (
                 <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
               )}
