@@ -7,7 +7,8 @@ import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet 
 import { BID_INCREMENT } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
-export const STARTING_WALLET = 1200;
+export const STARTING_WALLET = 1100;
+export const MAX_TEAM_WINS = 9; // 10-player squad including the bidder
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
@@ -134,7 +135,7 @@ function AuctionRoom() {
           )}
 
           {auction.status === "ended" && (
-            <EndedView players={players} profiles={profiles} />
+            <EndedView players={players} participants={participants} profiles={profiles} />
           )}
         </div>
       </div>
@@ -463,10 +464,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   // Wallet: each bidder starts with STARTING_WALLET; spend is the sum of players
   // they've already won in this auction. Only shown to the viewer themselves.
-  const mySpent = players
-    .filter((p) => p.status === "sold" && p.sold_to === userId)
-    .reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
+  const myTeam = players.filter((p) => p.status === "sold" && p.sold_to === userId);
+  const mySpent = myTeam.reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
   const myAvailable = STARTING_WALLET - mySpent;
+  const myWins = myTeam.length;
+  const teamFull = myWins >= MAX_TEAM_WINS;
 
   // 8-second countdown synced from the backend clock so host and bidders match.
   const COUNTDOWN = 8;
@@ -496,6 +498,10 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const placeBid = async () => {
     const amount = currentPrice + BID_INCREMENT;
+    if (teamFull) {
+      toast.error(`Squad full — you already own ${MAX_TEAM_WINS} players`);
+      return;
+    }
     if (amount > myAvailable) {
       toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
       return;
@@ -507,6 +513,20 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     setPlacing(false);
     if (error) toast.error(error.message);
     else if (amount > maxPrice) toast(`Ceiling exceeded — ${player.name} will be rescheduled`);
+  };
+
+  // Sell a previously-won player back to the pool. Refunds the balance
+  // (via status reset), clears ownership, and re-queues at the end.
+  const sellBackPlayer = async (p: Player) => {
+    if (!confirm(`Release ${p.name} back to the auction? You'll recover ${formatBDT(p.sold_price ?? 0)}.`)) return;
+    const maxPos = Math.max(...players.map((x) => x.position));
+    const { error } = await supabase
+      .from("players")
+      .update({ status: "pending", sold_to: null, sold_price: null, position: maxPos + 1 })
+      .eq("id", p.id);
+    if (error) return toast.error(error.message);
+    await supabase.from("bids").delete().eq("player_id", p.id);
+    toast.success(`${p.name} released · ${formatBDT(p.sold_price ?? 0)} refunded`);
   };
 
   const soldPlayer = async () => {
@@ -565,6 +585,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   const nextBid = currentPrice + BID_INCREMENT;
   const nextBidOverCeiling = nextBid > maxPrice;
   const nextBidOverBalance = nextBid > myAvailable;
+  const bidDisabled = placing || teamFull || (nextBidOverBalance && !nextBidOverCeiling);
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
@@ -657,25 +678,60 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
               </div>
             </div>
             <button
-              disabled={placing || (nextBidOverBalance && !nextBidOverCeiling)}
+              disabled={bidDisabled}
               onClick={placeBid}
               className={`mt-5 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-40 disabled:cursor-not-allowed ${
                 nextBidOverCeiling
                   ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10"
-                  : nextBidOverBalance
+                  : teamFull || nextBidOverBalance
                     ? "border-destructive/40 text-destructive/90"
                     : "border-silver/60 bg-foreground text-background hover:bg-silver"
               }`}
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
-              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
-              {!nextBidOverCeiling && nextBidOverBalance && (
+              {teamFull && <div className="mt-2 text-[10px] uppercase tracking-widest">Squad full — release a player to bid again</div>}
+              {!teamFull && nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
+              {!teamFull && !nextBidOverCeiling && nextBidOverBalance && (
                 <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
               )}
             </button>
           </div>
         )}
+
+        {/* My Team — private squad list with sell-back action */}
+        {canBid && (
+          <div className="glass rounded-xl overflow-hidden">
+            <div className="flex items-baseline justify-between border-b border-white/5 px-5 py-4">
+              <div>
+                <p className="font-mono text-[10px] text-silver-dim">§ YOUR SQUAD</p>
+                <h3 className="display mt-1 text-xl">My Team</h3>
+              </div>
+              <span className="font-mono text-xs text-silver-dim">{myWins}/{MAX_TEAM_WINS}</span>
+            </div>
+            {myTeam.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">No players yet — win your first bid.</p>
+            ) : (
+              <ul>
+                {myTeam.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 border-b border-white/5 px-5 py-3 last:border-0">
+                    <div className="min-w-0">
+                      <p className="display truncate text-lg">{p.name}</p>
+                      <p className="font-mono text-[10px] uppercase text-silver-dim">{formatBDT(p.sold_price ?? 0)}</p>
+                    </div>
+                    <button
+                      onClick={() => sellBackPlayer(p)}
+                      className="rounded-md border border-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-silver-dim transition hover:border-destructive/40 hover:text-destructive"
+                    >
+                      Release
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
 
 
         {/* Host controls */}
@@ -750,50 +806,69 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 }
 
 /* ------- ENDED ------- */
-function EndedView({ players, profiles }: { players: Player[]; profiles: Record<string, string> }) {
+function EndedView({ players, participants, profiles }: { players: Player[]; participants: Participant[]; profiles: Record<string, string> }) {
+  const approved = participants.filter((p) => p.approved);
   const sold = players.filter((p) => p.status === "sold");
-  const totals = sold.reduce<Record<string, number>>((acc, p) => {
-    if (p.sold_to && p.sold_price) acc[p.sold_to] = (acc[p.sold_to] ?? 0) + Number(p.sold_price);
-    return acc;
-  }, {});
-  return (
-    <div className="animate-rise">
-      <p className="text-xs uppercase tracking-[0.4em] text-silver-dim">Final Gavel</p>
-      <h2 className="display mt-4 text-6xl md:text-8xl text-chrome">Room Closed.</h2>
 
-      <div className="mt-16 grid gap-8 lg:grid-cols-2">
-        <div className="border border-border bg-card">
-          <div className="border-b border-border p-5">
-            <h3 className="display text-2xl">Results</h3>
+  // Group won players by bidder
+  const teams = approved.map((pt) => {
+    const roster = sold.filter((p) => p.sold_to === pt.user_id);
+    const spent = roster.reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
+    return {
+      userId: pt.user_id,
+      name: profiles[pt.user_id] ?? "Bidder",
+      roster,
+      spent,
+      remaining: STARTING_WALLET - spent,
+    };
+  }).sort((a, b) => b.roster.length - a.roster.length || b.spent - a.spent);
+
+  return (
+    <div className="animate-rise space-y-12">
+      <div>
+        <p className="text-xs uppercase tracking-[0.4em] text-silver-dim">Final Gavel</p>
+        <h2 className="display mt-4 text-6xl md:text-8xl text-chrome">Room Closed.</h2>
+        <p className="mt-4 max-w-xl text-sm text-muted-foreground">Wallets are now public. Every squad below shows the players won, the price paid, and the balance left in the treasury.</p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {teams.map((t) => (
+          <div key={t.userId} className="glass rounded-2xl overflow-hidden">
+            <div className="border-b border-white/10 px-6 py-5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-silver-dim">Manager</p>
+              <h3 className="display mt-1 text-3xl">{t.name}</h3>
+              <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Squad</p>
+                  <p className="display mt-1 text-xl">{t.roster.length}<span className="text-silver-dim">/{MAX_TEAM_WINS}</span></p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Spent</p>
+                  <p className="display mt-1 text-xl text-chrome">{formatBDT(t.spent)}</p>
+                </div>
+                <div>
+                  <p className="font-mono text-[9px] uppercase tracking-widest text-silver-dim">Left</p>
+                  <p className="display mt-1 text-xl text-silver">{formatBDT(t.remaining)}</p>
+                </div>
+              </div>
+            </div>
+            {t.roster.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">No players won.</p>
+            ) : (
+              <ul>
+                {t.roster.map((p, i) => (
+                  <li key={p.id} className="flex items-center justify-between border-b border-white/5 px-6 py-3 last:border-0">
+                    <span className="flex min-w-0 items-center gap-4">
+                      <span className="font-mono text-[10px] text-silver-dim w-6">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="display truncate text-lg">{p.name}</span>
+                    </span>
+                    <span className="font-mono text-sm text-silver">{formatBDT(p.sold_price ?? 0)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <ul>
-            {sold.map((p) => (
-              <li key={p.id} className="flex items-center justify-between border-b border-border/40 px-5 py-3">
-                <span className="display text-lg">{p.name}</span>
-                <span className="text-right">
-                  <div className="font-mono text-sm text-silver">{formatBDT(p.sold_price ?? 0)}</div>
-                  <div className="font-mono text-[10px] uppercase text-silver-dim">{p.sold_to ? profiles[p.sold_to] : ""}</div>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="border border-border bg-card">
-          <div className="border-b border-border p-5">
-            <h3 className="display text-2xl">Standings</h3>
-          </div>
-          <ul>
-            {Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([uid, sum], i) => (
-              <li key={uid} className="flex items-center justify-between border-b border-border/40 px-5 py-4">
-                <span className="flex items-center gap-4">
-                  <span className="display text-3xl text-silver-dim">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="display text-xl">{profiles[uid] ?? "Bidder"}</span>
-                </span>
-                <span className="font-mono text-sm text-silver">{formatBDT(sum)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        ))}
       </div>
     </div>
   );
