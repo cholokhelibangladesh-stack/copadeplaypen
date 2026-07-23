@@ -496,20 +496,17 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const placeBid = async () => {
     const amount = currentPrice + BID_INCREMENT;
-    if (amount > maxPrice) {
-      // Exceeded ceiling → no one wins, reschedule to end of list
-      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
-      await reschedulePlayer();
-      return;
-    }
     if (amount > myAvailable) {
       toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
       return;
     }
     setPlacing(true);
+    // Even if this bid exceeds max_price, record it — the host client
+    // auto-reschedules the moment an over-ceiling bid appears (effect below).
     const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
     setPlacing(false);
     if (error) toast.error(error.message);
+    else if (amount > maxPrice) toast(`Ceiling exceeded — ${player.name} will be rescheduled`);
   };
 
   const soldPlayer = async () => {
@@ -541,6 +538,20 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     soldPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft, countdownActive, highestBid?.id, player.id, isHost]);
+
+  // Host: any over-ceiling bid immediately reschedules the player
+  // and loads the next one — no manual click, no waiting for the timer.
+  useEffect(() => {
+    if (!isHost) return;
+    if (!highestBid) return;
+    if (Number(highestBid.amount) <= maxPrice) return;
+    const key = `resched:${player.id}:${highestBid.id}`;
+    if (autoFiredRef.current === key) return;
+    autoFiredRef.current = key;
+    toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
+    reschedulePlayer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highestBid?.id, player.id, isHost, maxPrice]);
 
 
   const skipPlayer = async () => {
@@ -658,7 +669,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
-              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Exceeds ceiling — will reschedule</div>}
+              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
               {!nextBidOverCeiling && nextBidOverBalance && (
                 <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
               )}
