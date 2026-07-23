@@ -7,7 +7,8 @@ import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet 
 import { BID_INCREMENT } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
-export const STARTING_WALLET = 1200;
+export const STARTING_WALLET = 1100;
+export const MAX_TEAM_WINS = 9; // 10-player squad including the bidder
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
