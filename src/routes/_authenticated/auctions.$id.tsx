@@ -498,6 +498,10 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const placeBid = async () => {
     const amount = currentPrice + BID_INCREMENT;
+    if (teamFull) {
+      toast.error(`Squad full — you already own ${MAX_TEAM_WINS} players`);
+      return;
+    }
     if (amount > myAvailable) {
       toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
       return;
@@ -509,6 +513,20 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     setPlacing(false);
     if (error) toast.error(error.message);
     else if (amount > maxPrice) toast(`Ceiling exceeded — ${player.name} will be rescheduled`);
+  };
+
+  // Sell a previously-won player back to the pool. Refunds the balance
+  // (via status reset), clears ownership, and re-queues at the end.
+  const sellBackPlayer = async (p: Player) => {
+    if (!confirm(`Release ${p.name} back to the auction? You'll recover ${formatBDT(p.sold_price ?? 0)}.`)) return;
+    const maxPos = Math.max(...players.map((x) => x.position));
+    const { error } = await supabase
+      .from("players")
+      .update({ status: "pending", sold_to: null, sold_price: null, position: maxPos + 1 })
+      .eq("id", p.id);
+    if (error) return toast.error(error.message);
+    await supabase.from("bids").delete().eq("player_id", p.id);
+    toast.success(`${p.name} released · ${formatBDT(p.sold_price ?? 0)} refunded`);
   };
 
   const soldPlayer = async () => {
