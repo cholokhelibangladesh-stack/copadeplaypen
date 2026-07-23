@@ -135,7 +135,7 @@ function AuctionRoom() {
           )}
 
           {auction.status === "ended" && (
-            <EndedView players={players} profiles={profiles} />
+            <EndedView players={players} participants={participants} profiles={profiles} />
           )}
         </div>
       </div>
