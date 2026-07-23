@@ -477,71 +477,82 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, []);
+  const isPaused = !!auction.paused;
+  const pauseOffsetMs = Number(auction.pause_offset_ms ?? 0);
   const countdownActive = !!highestBid;
+  const nowServerMs = now + (serverOffsetMs ?? 0);
+  const bidAtMs = highestBid ? Date.parse(highestBid.created_at) : 0;
+  // While paused, freeze elapsed at the moment of pause; otherwise subtract
+  // accumulated pause time so the countdown resumes from where it stopped.
+  const activePauseMs = isPaused && auction.paused_at ? Math.max(0, nowServerMs - Date.parse(auction.paused_at)) : 0;
   const elapsed = highestBid && serverOffsetMs !== null
-    ? Math.min(COUNTDOWN, Math.max(0, ((now + serverOffsetMs) - Date.parse(highestBid.created_at)) / 1000))
+    ? Math.min(COUNTDOWN, Math.max(0, (nowServerMs - bidAtMs - pauseOffsetMs - activePauseMs) / 1000))
     : 0;
   const secondsLeft = highestBid && serverOffsetMs !== null ? Math.min(COUNTDOWN, Math.max(0, Math.ceil(COUNTDOWN - elapsed))) : COUNTDOWN;
-  const progress = highestBid && serverOffsetMs !== null ? elapsed / COUNTDOWN : 0; // 0 → 1
+  const progress = highestBid && serverOffsetMs !== null ? elapsed / COUNTDOWN : 0;
   const timerLabel = String(secondsLeft).padStart(2, "0");
+
+  // A bidder cannot place two bids in a row — must wait for another bidder.
+  const isMyLastBid = !!highestBid && highestBid.user_id === userId;
 
   const nextPending = () => [...players].sort((a, b) => a.position - b.position).find((p) => p.status === "pending" && p.id !== player.id);
 
-  const reschedulePlayer = async () => {
-    const maxPos = Math.max(...players.map((p) => p.position));
-    await supabase.from("players").update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 }).eq("id", player.id);
-    await supabase.from("bids").delete().eq("player_id", player.id);
+  const advanceToNext = async () => {
     const next = nextPending();
-    if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
+    if (next) await supabase.from("auctions").update({ current_player_id: next.id, pause_offset_ms: 0, paused_at: null, paused: false }).eq("id", auction.id);
     else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
   };
 
-  const placeBid = async () => {
-    const amount = currentPrice + BID_INCREMENT;
-    if (teamFull) {
-      toast.error(`Squad full — you already own ${MAX_TEAM_WINS} players`);
-      return;
-    }
-    if (amount > myAvailable) {
-      toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
-      return;
-    }
-    setPlacing(true);
-    // Even if this bid exceeds max_price, record it — the host client
-    // auto-reschedules the moment an over-ceiling bid appears (effect below).
-    const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
-    setPlacing(false);
-    if (error) toast.error(error.message);
-    else if (amount > maxPrice) toast(`Ceiling exceeded — ${player.name} will be rescheduled`);
+  const reschedulePlayer = async () => {
+    const maxPos = Math.max(...players.map((p) => p.position));
+    // Idempotent: only act while the player is still pending on the block.
+    const { data: updated } = await supabase.from("players")
+      .update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 })
+      .eq("id", player.id).eq("status", "pending").select("id");
+    if (!updated || updated.length === 0) return;
+    await supabase.from("bids").delete().eq("player_id", player.id);
+    await advanceToNext();
   };
 
-  // Sell a previously-won player back to the pool. Refunds the balance
-  // (via status reset), clears ownership, and re-queues at the end.
+  const placeBid = async () => {
+    if (isPaused) return toast.error("Auction is paused");
+    if (isMyLastBid) return toast.error("Wait for another bidder before bidding again");
+    if (teamFull) return toast.error(`Squad full — you already own ${MAX_TEAM_WINS} players`);
+    setPlacing(true);
+    // Atomic server-side bid: reads the live highest bid and enforces
+    // alternation, wallet, and squad limits in one transaction.
+    const { error } = await supabase.rpc("place_bid", { _auction_id: auction.id, _player_id: player.id });
+    setPlacing(false);
+    if (error) toast.error(error.message);
+  };
+
   const sellBackPlayer = async (p: Player) => {
     if (!confirm(`Release ${p.name} back to the auction? You'll recover ${formatBDT(p.sold_price ?? 0)}.`)) return;
-    const maxPos = Math.max(...players.map((x) => x.position));
-    const { error } = await supabase
-      .from("players")
-      .update({ status: "pending", sold_to: null, sold_price: null, position: maxPos + 1 })
-      .eq("id", p.id);
+    const refund = p.sold_price ?? 0;
+    const { error } = await supabase.rpc("release_player", { _player_id: p.id });
     if (error) return toast.error(error.message);
-    await supabase.from("bids").delete().eq("player_id", p.id);
-    toast.success(`${p.name} released · ${formatBDT(p.sold_price ?? 0)} refunded`);
+    toast.success(`${p.name} released · ${formatBDT(refund)} refunded`);
   };
 
   const soldPlayer = async () => {
     if (!highestBid) return toast.error("No bids yet");
     if (Number(highestBid.amount) > maxPrice) {
-      // Safety: never sell above ceiling — reschedule instead.
       await reschedulePlayer();
       toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
       return;
     }
-    await supabase.from("players").update({ status: "sold", sold_to: highestBid.user_id, sold_price: Number(highestBid.amount) }).eq("id", player.id);
-    const next = nextPending();
-    if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
-    else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
+    // Idempotent: only advance if this call actually sold the player.
+    const { data: updated } = await supabase.from("players")
+      .update({ status: "sold", sold_to: highestBid.user_id, sold_price: Number(highestBid.amount) })
+      .eq("id", player.id).eq("status", "pending").select("id");
+    if (!updated || updated.length === 0) return;
+    await advanceToNext();
     toast.success(`SOLD to ${profiles[highestBid.user_id] ?? "bidder"}`);
+  };
+
+  const togglePause = async () => {
+    const { error } = await supabase.rpc("toggle_pause", { _auction_id: auction.id, _pause: !isPaused });
+    if (error) toast.error(error.message);
   };
 
   // When the countdown hits zero: host resolves the block.
