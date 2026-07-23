@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
-import { Check, X, Play, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet } from "lucide-react";
+import { Check, X, Play, Pause, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet } from "lucide-react";
 import { BID_INCREMENT } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
