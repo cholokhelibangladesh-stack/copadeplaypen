@@ -585,6 +585,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   const nextBid = currentPrice + BID_INCREMENT;
   const nextBidOverCeiling = nextBid > maxPrice;
   const nextBidOverBalance = nextBid > myAvailable;
+  const bidDisabled = placing || teamFull || (nextBidOverBalance && !nextBidOverCeiling);
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
