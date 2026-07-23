@@ -496,20 +496,17 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const placeBid = async () => {
     const amount = currentPrice + BID_INCREMENT;
-    if (amount > maxPrice) {
-      // Exceeded ceiling → no one wins, reschedule to end of list
-      toast.error(`Ceiling exceeded — ${player.name} rescheduled`);
-      await reschedulePlayer();
-      return;
-    }
     if (amount > myAvailable) {
       toast.error(`Insufficient balance — you have ${formatBDT(myAvailable)} left`);
       return;
     }
     setPlacing(true);
+    // Even if this bid exceeds max_price, record it — the host client
+    // auto-reschedules the moment an over-ceiling bid appears (effect below).
     const { error } = await supabase.from("bids").insert({ auction_id: auction.id, player_id: player.id, user_id: userId, amount });
     setPlacing(false);
     if (error) toast.error(error.message);
+    else if (amount > maxPrice) toast(`Ceiling exceeded — ${player.name} will be rescheduled`);
   };
 
   const soldPlayer = async () => {
