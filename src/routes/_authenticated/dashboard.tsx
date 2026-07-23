@@ -180,18 +180,30 @@ function Dashboard() {
               </div>
               <h2 className="display mt-6 text-4xl leading-tight md:text-5xl">Join a room</h2>
               <p className="mt-3 text-sm text-muted-foreground">Enter the 6-character code from your host to request a seat at the table.</p>
-              <div className="mt-auto pt-8">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Join code</label>
-                <input
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder="——————"
-                  maxLength={6}
-                  className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-center font-mono text-2xl tracking-[0.6em] outline-none transition focus:border-silver"
-                />
+              <div className="mt-auto space-y-5 pt-8">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Join code</label>
+                  <input
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    placeholder="——————"
+                    maxLength={6}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-center font-mono text-2xl tracking-[0.6em] outline-none transition focus:border-silver"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Display name · this auction</label>
+                  <input
+                    value={joinAlias}
+                    onChange={(e) => setJoinAlias(e.target.value)}
+                    placeholder={displayName || "How the room will see you"}
+                    maxLength={32}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                </div>
                 <button
-                  disabled={loading || joinCode.trim().length !== 6}
-                  className="mt-6 flex w-full items-center justify-center gap-2 border border-silver bg-transparent px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] transition hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={loading || joinCode.trim().length !== 6 || !joinAlias.trim()}
+                  className="flex w-full items-center justify-center gap-2 border border-silver bg-transparent px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] transition hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Request seat <span aria-hidden>→</span>
                 </button>
