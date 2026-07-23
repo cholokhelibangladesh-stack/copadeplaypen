@@ -678,25 +678,60 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
               </div>
             </div>
             <button
-              disabled={placing || (nextBidOverBalance && !nextBidOverCeiling)}
+              disabled={bidDisabled}
               onClick={placeBid}
               className={`mt-5 w-full rounded-lg border px-6 py-6 text-center transition disabled:opacity-40 disabled:cursor-not-allowed ${
                 nextBidOverCeiling
                   ? "border-destructive/40 text-destructive/90 hover:bg-destructive/10"
-                  : nextBidOverBalance
+                  : teamFull || nextBidOverBalance
                     ? "border-destructive/40 text-destructive/90"
                     : "border-silver/60 bg-foreground text-background hover:bg-silver"
               }`}
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
-              {nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
-              {!nextBidOverCeiling && nextBidOverBalance && (
+              {teamFull && <div className="mt-2 text-[10px] uppercase tracking-widest">Squad full — release a player to bid again</div>}
+              {!teamFull && nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
+              {!teamFull && !nextBidOverCeiling && nextBidOverBalance && (
                 <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
               )}
             </button>
           </div>
         )}
+
+        {/* My Team — private squad list with sell-back action */}
+        {canBid && (
+          <div className="glass rounded-xl overflow-hidden">
+            <div className="flex items-baseline justify-between border-b border-white/5 px-5 py-4">
+              <div>
+                <p className="font-mono text-[10px] text-silver-dim">§ YOUR SQUAD</p>
+                <h3 className="display mt-1 text-xl">My Team</h3>
+              </div>
+              <span className="font-mono text-xs text-silver-dim">{myWins}/{MAX_TEAM_WINS}</span>
+            </div>
+            {myTeam.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">No players yet — win your first bid.</p>
+            ) : (
+              <ul>
+                {myTeam.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 border-b border-white/5 px-5 py-3 last:border-0">
+                    <div className="min-w-0">
+                      <p className="display truncate text-lg">{p.name}</p>
+                      <p className="font-mono text-[10px] uppercase text-silver-dim">{formatBDT(p.sold_price ?? 0)}</p>
+                    </div>
+                    <button
+                      onClick={() => sellBackPlayer(p)}
+                      className="rounded-md border border-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-silver-dim transition hover:border-destructive/40 hover:text-destructive"
+                    >
+                      Release
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
 
 
         {/* Host controls */}
