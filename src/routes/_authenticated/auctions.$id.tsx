@@ -752,9 +752,15 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
         {/* Host controls */}
         {isHost && (
           <div className="glass rounded-xl p-6">
-            <p className="font-mono text-[10px] text-silver-dim">§ HOST CONTROLS</p>
-            <div className="mt-4 grid gap-2 md:grid-cols-3">
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[10px] text-silver-dim">§ HOST CONTROLS</p>
+              {isPaused && <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-destructive">Paused</span>}
+            </div>
+            <div className="mt-4 grid gap-2 md:grid-cols-4">
               <button onClick={soldPlayer} disabled={!highestBid} className="flex items-center justify-center gap-2 rounded-lg border border-silver/60 bg-foreground px-4 py-4 text-xs font-bold uppercase tracking-widest text-background hover:bg-silver disabled:opacity-40"><Gavel size={14}/>Sold</button>
+              <button onClick={togglePause} className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-4 text-xs font-bold uppercase tracking-widest ${isPaused ? "border-silver/60 bg-foreground text-background hover:bg-silver" : "border-white/10 hover:bg-white/5"}`}>
+                {isPaused ? <><Play size={14}/>Resume</> : <><Pause size={14}/>Pause</>}
+              </button>
               <button onClick={reschedulePlayer} className="flex items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-4 text-xs font-bold uppercase tracking-widest hover:bg-white/5"><ChevronRight size={14}/>Reschedule</button>
               <button onClick={skipPlayer} className="flex items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-4 text-xs uppercase tracking-widest hover:bg-white/5"><SkipForward size={14}/>Skip</button>
             </div>
