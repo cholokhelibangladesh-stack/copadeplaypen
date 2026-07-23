@@ -703,9 +703,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
             >
               <div className="text-[10px] uppercase tracking-[0.3em] opacity-70">+{BID_INCREMENT}</div>
               <div className="display mt-2 text-4xl md:text-5xl">{formatBDT(nextBid)}</div>
-              {teamFull && <div className="mt-2 text-[10px] uppercase tracking-widest">Squad full — release a player to bid again</div>}
-              {!teamFull && nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
-              {!teamFull && !nextBidOverCeiling && nextBidOverBalance && (
+              {isPaused && <div className="mt-2 text-[10px] uppercase tracking-widest">Paused by host</div>}
+              {!isPaused && isMyLastBid && <div className="mt-2 text-[10px] uppercase tracking-widest">Wait for another bidder</div>}
+              {!isPaused && !isMyLastBid && teamFull && <div className="mt-2 text-[10px] uppercase tracking-widest">Squad full — release a player to bid again</div>}
+              {!isPaused && !isMyLastBid && !teamFull && nextBidOverCeiling && <div className="mt-2 text-[10px] uppercase tracking-widest">Over ceiling — auto-reschedules</div>}
+              {!isPaused && !isMyLastBid && !teamFull && !nextBidOverCeiling && nextBidOverBalance && (
                 <div className="mt-2 text-[10px] uppercase tracking-widest">Insufficient balance</div>
               )}
             </button>
