@@ -561,6 +561,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   const autoFiredRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isHost) return;
+    if (isPaused) return;
     if (!countdownActive || secondsLeft > 0) return;
     if (!highestBid) return;
     const key = `${player.id}:${highestBid.id}`;
@@ -568,7 +569,7 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
     autoFiredRef.current = key;
     soldPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [secondsLeft, countdownActive, highestBid?.id, player.id, isHost]);
+  }, [secondsLeft, countdownActive, highestBid?.id, player.id, isHost, isPaused]);
 
   // Host: any over-ceiling bid immediately reschedules the player
   // and loads the next one — no manual click, no waiting for the timer.
@@ -587,16 +588,17 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const skipPlayer = async () => {
     if (!confirm(`Skip ${player.name} without selling?`)) return;
-    await supabase.from("players").update({ status: "skipped" }).eq("id", player.id);
-    const next = nextPending();
-    if (next) await supabase.from("auctions").update({ current_player_id: next.id }).eq("id", auction.id);
-    else await supabase.from("auctions").update({ status: "ended", current_player_id: null }).eq("id", auction.id);
+    const { data: updated } = await supabase.from("players")
+      .update({ status: "skipped" })
+      .eq("id", player.id).eq("status", "pending").select("id");
+    if (!updated || updated.length === 0) return;
+    await advanceToNext();
   };
 
   const nextBid = currentPrice + BID_INCREMENT;
   const nextBidOverCeiling = nextBid > maxPrice;
   const nextBidOverBalance = nextBid > myAvailable;
-  const bidDisabled = placing || teamFull || (nextBidOverBalance && !nextBidOverCeiling);
+  const bidDisabled = placing || teamFull || isPaused || isMyLastBid || (nextBidOverBalance && !nextBidOverCeiling);
 
   const remaining = players.filter((p) => p.status === "pending").length;
 
