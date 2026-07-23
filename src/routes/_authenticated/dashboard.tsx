@@ -144,17 +144,29 @@ function Dashboard() {
               </div>
               <h2 className="display mt-6 text-4xl leading-tight md:text-5xl">Open a room</h2>
               <p className="mt-3 text-sm text-muted-foreground">Your player list loads automatically. You'll get a 6-char code to share.</p>
-              <div className="mt-auto pt-8">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Room name</label>
-                <input
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Draft Night I"
-                  className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
-                />
+              <div className="mt-auto space-y-5 pt-8">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Room name</label>
+                  <input
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="e.g. Draft Night I"
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">Display name · this auction</label>
+                  <input
+                    value={hostAlias}
+                    onChange={(e) => setHostAlias(e.target.value)}
+                    placeholder={displayName || "How bidders will see you"}
+                    maxLength={32}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                </div>
                 <button
-                  disabled={loading || !newName.trim()}
-                  className="mt-6 flex w-full items-center justify-center gap-2 border border-silver bg-foreground px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] text-background transition hover:bg-silver disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={loading || !newName.trim() || !hostAlias.trim()}
+                  className="flex w-full items-center justify-center gap-2 border border-silver bg-foreground px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] text-background transition hover:bg-silver disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Create auction <span aria-hidden>→</span>
                 </button>
