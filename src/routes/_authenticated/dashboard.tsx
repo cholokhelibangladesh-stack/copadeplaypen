@@ -26,7 +26,9 @@ function Dashboard() {
   const [hosted, setHosted] = useState<Auction[]>([]);
   const [joined, setJoined] = useState<Auction[]>([]);
   const [newName, setNewName] = useState("");
+  const [hostAlias, setHostAlias] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  const [joinAlias, setJoinAlias] = useState("");
   const [loading, setLoading] = useState(false);
 
   const load = async () => {
