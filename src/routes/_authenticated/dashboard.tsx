@@ -84,7 +84,7 @@ function Dashboard() {
     const a = Array.isArray(rows) ? rows[0] : null;
     if (e1 || !a) { setLoading(false); return toast.error("Invalid code"); }
     if (a.host_id === userId) { setLoading(false); navigate({ to: "/auctions/$id", params: { id: a.id } }); return; }
-    const { error: e2 } = await supabase.from("participants").insert({ auction_id: a.id, user_id: userId });
+    const { error: e2 } = await supabase.from("participants").insert({ auction_id: a.id, user_id: userId, wallet: Math.max(100, Math.round(joinWallet)) });
     setLoading(false);
     if (e2 && !e2.message.includes("duplicate")) return toast.error(e2.message);
     toast.success("Request sent. Waiting for host approval.");
