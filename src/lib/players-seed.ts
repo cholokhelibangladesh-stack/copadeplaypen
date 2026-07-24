@@ -11,6 +11,7 @@ export const SEED_PLAYERS: SeedPlayer[] = [
   { name: "Affan Bin Towhid", base_price: 10, max_price: 100 },
   { name: "Ahmed Arosh-E-Noor", base_price: 50, max_price: 180 },
   { name: "Ahnaf Mahdi", base_price: 10, max_price: 100 },
+  { name: "Ahnafuzzaman Shayan", base_price: 10, max_price: 100 },
   { name: "Alveen Tarshid Keeyan", base_price: 50, max_price: 130 },
   { name: "Amir Hamza Rabbani Chowdhury", base_price: 80, max_price: 240 },
   { name: "Anas Ul Abrar", base_price: 50, max_price: 150 },
