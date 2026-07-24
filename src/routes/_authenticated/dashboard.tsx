@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT } from "@/lib/format";
-import { SEED_PLAYERS } from "@/lib/players-seed";
+import { SEED_PLAYERS, DEFAULT_WALLET } from "@/lib/players-seed";
 import { COPA_LOGO_URL, TITLE_SPONSOR } from "@/lib/brand-assets";
+import { formatBDT as fmt } from "@/lib/format";
 
 type Auction = {
   id: string;
