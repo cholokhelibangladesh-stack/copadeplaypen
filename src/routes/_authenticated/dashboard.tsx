@@ -30,6 +30,7 @@ function Dashboard() {
   const [hostAlias, setHostAlias] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joinAlias, setJoinAlias] = useState("");
+  const [joinWallet, setJoinWallet] = useState<number>(DEFAULT_WALLET);
   const [loading, setLoading] = useState(false);
 
   const load = async () => {
