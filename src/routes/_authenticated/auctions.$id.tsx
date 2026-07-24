@@ -139,11 +139,7 @@ function AuctionRoom() {
           )}
         </div>
 
-        {auction.status === "live" && (
-          <div className="mt-6">
-            <SponsorsPanel />
-          </div>
-        )}
+
       </div>
     </div>
   );
