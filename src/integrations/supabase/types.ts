@@ -222,6 +222,7 @@ export type Database = {
         Returns: undefined
       }
       release_player: { Args: { _player_id: string }; Returns: undefined }
+      reschedule_player: { Args: { _player_id: string }; Returns: undefined }
       toggle_pause: {
         Args: { _auction_id: string; _pause: boolean }
         Returns: undefined
