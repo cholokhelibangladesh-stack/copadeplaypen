@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT } from "@/lib/format";
-import { SEED_PLAYERS } from "@/lib/players-seed";
+import { SEED_PLAYERS, DEFAULT_WALLET } from "@/lib/players-seed";
 import { COPA_LOGO_URL, TITLE_SPONSOR } from "@/lib/brand-assets";
+import { formatBDT as fmt } from "@/lib/format";
 
 type Auction = {
   id: string;
@@ -29,6 +30,7 @@ function Dashboard() {
   const [hostAlias, setHostAlias] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [joinAlias, setJoinAlias] = useState("");
+  const [joinWallet, setJoinWallet] = useState<number>(DEFAULT_WALLET);
   const [loading, setLoading] = useState(false);
 
   const load = async () => {
@@ -82,7 +84,7 @@ function Dashboard() {
     const a = Array.isArray(rows) ? rows[0] : null;
     if (e1 || !a) { setLoading(false); return toast.error("Invalid code"); }
     if (a.host_id === userId) { setLoading(false); navigate({ to: "/auctions/$id", params: { id: a.id } }); return; }
-    const { error: e2 } = await supabase.from("participants").insert({ auction_id: a.id, user_id: userId });
+    const { error: e2 } = await supabase.from("participants").insert({ auction_id: a.id, user_id: userId, wallet: Math.max(100, Math.round(joinWallet)) });
     setLoading(false);
     if (e2 && !e2.message.includes("duplicate")) return toast.error(e2.message);
     toast.success("Request sent. Waiting for host approval.");
@@ -200,6 +202,21 @@ function Dashboard() {
                     maxLength={32}
                     className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
                   />
+                </div>
+                <div>
+                  <label className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">
+                    <span>Wallet · your budget (k)</span>
+                    <span className="text-silver">{fmt(joinWallet)}</span>
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    step={10}
+                    value={joinWallet}
+                    onChange={(e) => setJoinWallet(Number(e.target.value) || 0)}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                  <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-silver-dim">Each bidder may choose their own budget. Default {fmt(DEFAULT_WALLET)}.</p>
                 </div>
                 <button
                   disabled={loading || joinCode.trim().length !== 6 || !joinAlias.trim()}
