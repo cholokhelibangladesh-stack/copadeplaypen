@@ -203,6 +203,21 @@ function Dashboard() {
                     className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
                   />
                 </div>
+                <div>
+                  <label className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.3em] text-silver-dim">
+                    <span>Wallet · your budget (k)</span>
+                    <span className="text-silver">{fmt(joinWallet)}</span>
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    step={10}
+                    value={joinWallet}
+                    onChange={(e) => setJoinWallet(Number(e.target.value) || 0)}
+                    className="mt-2 w-full border-0 border-b border-border bg-transparent px-0 py-3 text-base outline-none transition focus:border-silver"
+                  />
+                  <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-silver-dim">Each bidder may choose their own budget. Default {fmt(DEFAULT_WALLET)}.</p>
+                </div>
                 <button
                   disabled={loading || joinCode.trim().length !== 6 || !joinAlias.trim()}
                   className="flex w-full items-center justify-center gap-2 border border-silver bg-transparent px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.3em] transition hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
