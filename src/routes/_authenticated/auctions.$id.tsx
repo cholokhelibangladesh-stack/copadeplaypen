@@ -730,11 +730,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
                 <div className="mt-1.5 h-1 w-32 overflow-hidden rounded-full bg-white/10">
                   <div
                     className={`h-full transition-all duration-500 ${myAvailable <= 100 ? "bg-destructive" : "bg-silver"}`}
-                    style={{ width: `${Math.max(0, Math.min(100, (myAvailable / STARTING_WALLET) * 100))}%` }}
+                    style={{ width: `${Math.max(0, Math.min(100, (myAvailable / Math.max(1, myWallet)) * 100))}%` }}
                   />
                 </div>
                 <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-silver-dim">
-                  spent {formatBDT(mySpent)} / {formatBDT(STARTING_WALLET)}
+                  spent {formatBDT(mySpent)} / {formatBDT(myWallet)}
                 </p>
               </div>
             </div>
