@@ -888,7 +888,8 @@ function EndedView({ players, participants, profiles }: { players: Player[]; par
       name: profiles[pt.user_id] ?? "Bidder",
       roster,
       spent,
-      remaining: STARTING_WALLET - spent,
+      wallet: Number(pt.wallet ?? DEFAULT_WALLET),
+      remaining: Number(pt.wallet ?? DEFAULT_WALLET) - spent,
     };
   }).sort((a, b) => b.roster.length - a.roster.length || b.spent - a.spent);
 
