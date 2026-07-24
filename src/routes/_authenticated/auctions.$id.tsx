@@ -505,11 +505,12 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
 
   const canBid = !isHost && participants.some((p) => p.user_id === userId && p.approved);
 
-  // Wallet: each bidder starts with STARTING_WALLET; spend is the sum of players
-  // they've already won in this auction. Only shown to the viewer themselves.
+  // Wallet: each bidder brings their own budget (chosen at join time).
+  const myParticipant = participants.find((p) => p.user_id === userId);
+  const myWallet = Number(myParticipant?.wallet ?? DEFAULT_WALLET);
   const myTeam = players.filter((p) => p.status === "sold" && p.sold_to === userId);
   const mySpent = myTeam.reduce((sum, p) => sum + Number(p.sold_price ?? 0), 0);
-  const myAvailable = STARTING_WALLET - mySpent;
+  const myAvailable = myWallet - mySpent;
   const myWins = myTeam.length;
   const teamFull = myWins >= MAX_TEAM_WINS;
 
