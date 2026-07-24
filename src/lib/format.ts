@@ -8,9 +8,11 @@ export function formatBDT(n: number | string | null | undefined): string {
   if (!Number.isFinite(num)) return `${CURRENCY} 0k`;
   if (Math.abs(num) >= 1000) {
     const m = num / 1000;
-    const str = Number.isInteger(m) ? m.toString() : m.toFixed(1).replace(/\.0$/, "");
+    // Show up to 2 decimals, trim trailing zeros (e.g. 1040 -> "1.04m", 1100 -> "1.1m", 2000 -> "2m").
+    const str = m.toFixed(2).replace(/\.?0+$/, "");
     return `${CURRENCY} ${str}m`;
   }
+
   return `${CURRENCY} ${num.toLocaleString("en-IN")}k`;
 }
 
