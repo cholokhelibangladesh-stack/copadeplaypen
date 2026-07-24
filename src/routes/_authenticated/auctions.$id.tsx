@@ -139,11 +139,7 @@ function AuctionRoom() {
           )}
         </div>
 
-        {auction.status === "live" && (
-          <div className="mt-6">
-            <SponsorsPanel />
-          </div>
-        )}
+
       </div>
     </div>
   );
@@ -712,7 +708,11 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
           </div>
         </div>
 
+        {/* Sponsors — sit directly under the player card, above controls */}
+        <SponsorsPanel />
+
         {/* Bidder controls */}
+
         {canBid && (
           <div className="glass rounded-xl p-6">
             <div className="flex items-start justify-between gap-4">
