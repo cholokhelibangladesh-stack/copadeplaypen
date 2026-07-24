@@ -4,15 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatBDT, compactBDT } from "@/lib/format";
 import { Check, X, Play, Pause, Gavel, SkipForward, Copy, ChevronRight, LogOut, Wallet } from "lucide-react";
-import { BID_INCREMENT } from "@/lib/players-seed";
+import { BID_INCREMENT, DEFAULT_WALLET } from "@/lib/players-seed";
 import { COPA_LOGO_URL, SPONSOR_LOGOS, TITLE_SPONSOR } from "@/lib/brand-assets";
 
-export const STARTING_WALLET = 1100;
 export const MAX_TEAM_WINS = 9; // 10-player squad including the bidder
 
 type Auction = { id: string; name: string; host_id: string; status: "lobby" | "live" | "ended"; current_player_id: string | null; join_code: string; paused?: boolean; paused_at?: string | null; pause_offset_ms?: number };
 type Player = { id: string; auction_id: string; name: string; base_price: number; max_price: number; position: number; status: "pending" | "sold" | "rescheduled" | "skipped"; sold_to: string | null; sold_price: number | null; reschedule_count: number };
-type Participant = { id: string; auction_id: string; user_id: string; approved: boolean; joined_at: string; display_name?: string };
+type Participant = { id: string; auction_id: string; user_id: string; approved: boolean; joined_at: string; display_name?: string; wallet?: number };
 type Bid = { id: string; auction_id: string; player_id: string; user_id: string; amount: number; created_at: string; display_name?: string };
 
 export const Route = createFileRoute("/_authenticated/auctions/$id")({
