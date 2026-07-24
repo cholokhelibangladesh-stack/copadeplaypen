@@ -548,14 +548,12 @@ function LiveRoom({ auction, player, players, participants, bids, allBids, profi
   };
 
   const reschedulePlayer = async () => {
-    const maxPos = Math.max(...players.map((p) => p.position));
-    // Idempotent: only act while the player is still pending on the block.
-    const { data: updated } = await supabase.from("players")
-      .update({ position: maxPos + 1, reschedule_count: player.reschedule_count + 1 })
-      .eq("id", player.id).eq("status", "pending").select("id");
-    if (!updated || updated.length === 0) return;
-    await supabase.from("bids").delete().eq("player_id", player.id);
-    await advanceToNext();
+    // Server-side atomic reschedule: moves player to end of queue,
+    // clears their bids (RLS blocks client deletes), and advances.
+    // Without this the stale bids remain and the next appearance
+    // would jump straight to the ceiling instead of base + 10.
+    const { error } = await supabase.rpc("reschedule_player", { _player_id: player.id });
+    if (error) toast.error(error.message);
   };
 
   const placeBid = async () => {
