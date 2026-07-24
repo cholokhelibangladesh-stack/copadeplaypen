@@ -98,7 +98,7 @@ function AuctionRoom() {
       </Link>
 
       <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-7">
-        <TopBrandBar auction={auction} />
+        <TopBrandBar auction={auction} compact={auction.status === "live"} />
 
         <div className="mt-6">
           {!approved && !isHost && (
@@ -138,10 +138,17 @@ function AuctionRoom() {
             <EndedView players={players} participants={participants} profiles={profiles} />
           )}
         </div>
+
+        {auction.status === "live" && (
+          <div className="mt-6">
+            <SponsorsPanel />
+          </div>
+        )}
       </div>
     </div>
   );
 }
+
 
 /* ------- TOP BRAND BAR — Apple-style glass sponsor manifest ------- */
 function TopBrandBar({ auction }: { auction: Auction }) {
