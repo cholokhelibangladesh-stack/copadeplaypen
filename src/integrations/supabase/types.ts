@@ -102,6 +102,7 @@ export type Database = {
           id: string
           joined_at: string
           user_id: string
+          wallet: number
         }
         Insert: {
           approved?: boolean
@@ -109,6 +110,7 @@ export type Database = {
           id?: string
           joined_at?: string
           user_id: string
+          wallet?: number
         }
         Update: {
           approved?: boolean
@@ -116,6 +118,7 @@ export type Database = {
           id?: string
           joined_at?: string
           user_id?: string
+          wallet?: number
         }
         Relationships: [
           {
