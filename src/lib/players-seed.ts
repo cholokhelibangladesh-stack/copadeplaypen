@@ -26,6 +26,7 @@ export const SEED_PLAYERS: SeedPlayer[] = [
   { name: "TOWHID RAHMAN", base_price: 80, max_price: INFINITY_PRICE },
   { name: "LAVIN MAHROZ", base_price: 10, max_price: INFINITY_PRICE },
   { name: "LABIB JR", base_price: 10, max_price: INFINITY_PRICE },
+  { name: "ANAS-UL-ABRAR", base_price: 50, max_price: INFINITY_PRICE },
 ];
 
 export const BID_INCREMENT = 10;
