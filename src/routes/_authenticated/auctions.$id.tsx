@@ -151,11 +151,11 @@ function AuctionRoom() {
 
 
 /* ------- TOP BRAND BAR — Apple-style glass sponsor manifest ------- */
-function TopBrandBar({ auction }: { auction: Auction }) {
+function TopBrandBar({ auction, compact = false }: { auction: Auction; compact?: boolean }) {
   return (
     <section className="glass overflow-hidden rounded-3xl">
       {/* Row 1 — Tournament identity + title sponsor */}
-      <div className="grid gap-6 border-b border-white/10 px-6 py-6 md:grid-cols-[auto_1fr_auto] md:items-center md:px-10 md:py-7">
+      <div className={`grid gap-6 px-6 py-6 md:grid-cols-[auto_1fr_auto] md:items-center md:px-10 md:py-7 ${compact ? "" : "border-b border-white/10"}`}>
         <div className="flex items-center gap-4">
           <img src={COPA_LOGO_URL} alt="Copa De Playpen" className="h-12 w-auto object-contain md:h-14" />
         </div>
@@ -170,39 +170,80 @@ function TopBrandBar({ auction }: { auction: Auction }) {
         </div>
       </div>
 
-      {/* Row 2 — Title sponsor, prominent */}
-      <div className="flex flex-col items-center gap-3 border-b border-white/10 px-6 py-6 md:py-8">
-        <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Title Sponsor</p>
-        <img
-          src={TITLE_SPONSOR.url}
-          alt={TITLE_SPONSOR.name}
-          className="h-16 w-auto max-w-[280px] object-contain md:h-24 md:max-w-[420px]"
-        />
-      </div>
+      {!compact && (
+        <>
+          {/* Row 2 — Title sponsor, prominent */}
+          <div className="flex flex-col items-center gap-3 border-b border-white/10 px-6 py-6 md:py-8">
+            <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Title Sponsor</p>
+            <img
+              src={TITLE_SPONSOR.url}
+              alt={TITLE_SPONSOR.name}
+              className="h-16 w-auto max-w-[280px] object-contain md:h-24 md:max-w-[420px]"
+            />
+          </div>
 
-      {/* Row 3 — Powered-by strip */}
-      <div className="px-6 py-5 md:px-10 md:py-6">
-        <div className="mb-4 flex items-center gap-4">
-          <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Powered by</p>
-          <div className="h-px flex-1 bg-white/10" />
-        </div>
-        <div className="grid grid-cols-3 items-center justify-items-center gap-x-6 gap-y-10 sm:grid-cols-6">
-          {SPONSOR_LOGOS.map((s) => (
-            <div key={s.name} className="flex h-20 w-full items-center justify-center md:h-24">
-              <img
-                src={s.url}
-                alt={s.name}
-                loading="lazy"
-                className="max-h-full max-w-full object-contain opacity-95 transition hover:opacity-100"
-                style={{ transform: `scale(${s.scale ?? 1})`, transformOrigin: "center" }}
-              />
+          {/* Row 3 — Powered-by strip */}
+          <div className="px-6 py-5 md:px-10 md:py-6">
+            <div className="mb-4 flex items-center gap-4">
+              <p className="font-mono text-[9px] uppercase tracking-[0.5em] text-silver-dim">Powered by</p>
+              <div className="h-px flex-1 bg-white/10" />
             </div>
-          ))}
+            <div className="grid grid-cols-3 items-center justify-items-center gap-x-6 gap-y-10 sm:grid-cols-6">
+              {SPONSOR_LOGOS.map((s) => (
+                <div key={s.name} className="flex h-20 w-full items-center justify-center md:h-24">
+                  <img
+                    src={s.url}
+                    alt={s.name}
+                    loading="lazy"
+                    className="max-h-full max-w-full object-contain opacity-95 transition hover:opacity-100"
+                    style={{ transform: `scale(${s.scale ?? 1})`, transformOrigin: "center" }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/* ------- SPONSORS PANEL — compact strip shown below the live player card ------- */
+function SponsorsPanel() {
+  return (
+    <section className="glass overflow-hidden rounded-3xl px-5 py-4 md:px-8 md:py-5">
+      <div className="flex flex-col items-center gap-4 md:flex-row md:gap-6">
+        {/* Title sponsor — left */}
+        <div className="flex shrink-0 items-center gap-3 md:border-r md:border-white/10 md:pr-6">
+          <p className="font-mono text-[8px] uppercase tracking-[0.4em] text-silver-dim">Title</p>
+          <img
+            src={TITLE_SPONSOR.url}
+            alt={TITLE_SPONSOR.name}
+            className="h-10 w-auto max-w-[140px] object-contain md:h-14 md:max-w-[180px]"
+          />
+        </div>
+        {/* Powered-by row */}
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 font-mono text-[8px] uppercase tracking-[0.4em] text-silver-dim">Powered by</p>
+          <div className="grid grid-cols-3 items-center justify-items-center gap-x-3 gap-y-3 sm:grid-cols-6">
+            {SPONSOR_LOGOS.map((s) => (
+              <div key={s.name} className="flex h-10 w-full items-center justify-center md:h-12">
+                <img
+                  src={s.url}
+                  alt={s.name}
+                  loading="lazy"
+                  className="max-h-full max-w-full object-contain opacity-95"
+                  style={{ transform: `scale(${s.scale ?? 1})`, transformOrigin: "center" }}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
+
 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, string> = {
