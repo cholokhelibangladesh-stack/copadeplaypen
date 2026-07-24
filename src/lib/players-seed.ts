@@ -73,6 +73,7 @@ export const SEED_PLAYERS: SeedPlayer[] = [
   { name: "Razeen Rayan Bari", base_price: 10, max_price: 100 },
   { name: "Readul", base_price: 30, max_price: 130 },
   { name: "Rownak", base_price: 30, max_price: 130 },
+  { name: "Rownak Hafeez", base_price: 10, max_price: 100 },
   { name: "Sadnan", base_price: 10, max_price: 100 },
   { name: "Safeer", base_price: 10, max_price: 100 },
   { name: "Sahar Mustafiz", base_price: 10, max_price: 100 },
