@@ -4,6 +4,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Copa De Playpen — Season IV light theme.
+  Brand violet, lifted into brighter, softer lavender tones so the
+  auction reads clearly on projectors and phones in daylight.
+*/
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -32,92 +37,126 @@
   --color-silver-dim: var(--silver-dim);
   --color-aura: var(--aura);
   --color-aura-foreground: var(--aura-foreground);
-  --font-display: "Orbitron", "Bebas Neue", "Impact", sans-serif;
+  --color-ink: var(--ink);
+  --color-violet: var(--violet);
+  --color-violet-deep: var(--violet-deep);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-peri: var(--peri);
+  --color-sold: var(--sold);
+  --color-amber: var(--amber);
+  --font-display: "Anton", "Bebas Neue", "Impact", sans-serif;
+  --font-anton: "Anton", "Bebas Neue", "Impact", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-sans: "Inter", system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.25rem;
-  /* Deep navy blue gradient palette */
-  --background: oklch(0.15 0.06 265);
-  --foreground: oklch(0.98 0.01 250);
-  --card: oklch(0.20 0.07 265);
-  --card-foreground: oklch(0.98 0.01 250);
-  --popover: oklch(0.18 0.07 265);
-  --popover-foreground: oklch(0.98 0.01 250);
-  --primary: oklch(0.98 0.01 250);
-  --primary-foreground: oklch(0.18 0.09 265);
-  --secondary: oklch(0.26 0.08 265);
-  --secondary-foreground: oklch(0.98 0.01 250);
-  --muted: oklch(0.24 0.07 265);
-  --muted-foreground: oklch(0.75 0.03 250);
-  --accent: oklch(0.68 0.14 260);
-  --accent-foreground: oklch(0.12 0.05 265);
-  --destructive: oklch(0.62 0.22 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.32 0.08 265);
-  --input: oklch(0.24 0.07 265);
-  --ring: oklch(0.68 0.14 260);
-  --silver: oklch(0.86 0.02 250);
-  --silver-dim: oklch(0.62 0.03 250);
-  --aura: oklch(0.42 0.16 265);
-  --aura-foreground: oklch(0.94 0.03 260);
+  --radius: 0.875rem;
+  --background: #f6f4ff;
+  --foreground: #1d1740;
+  --ink: #1d1740;
+  --card: #ffffff;
+  --card-foreground: #1d1740;
+  --popover: #ffffff;
+  --popover-foreground: #1d1740;
+  --primary: #6d4aff;
+  --primary-foreground: #ffffff;
+  --secondary: #ede8ff;
+  --secondary-foreground: #2b2160;
+  --muted: #efecfb;
+  --muted-foreground: #6b6590;
+  --accent: #8ea2ff;
+  --accent-foreground: #1d1740;
+  --destructive: #e8365d;
+  --destructive-foreground: #ffffff;
+  --border: #e3ddfa;
+  --input: #ffffff;
+  --ring: #8b6dff;
+  /* legacy names, remapped to the light palette */
+  --silver: #4a3f86;
+  --silver-dim: #8a84ad;
+  --aura: #6d4aff;
+  --aura-foreground: #ffffff;
+  --violet: #6d4aff;
+  --violet-deep: #4b2fd6;
+  --lilac: #e9e3ff;
+  --lilac-soft: #f3f0ff;
+  --peri: #8ea2ff;
+  --sold: #0fa878;
+  --amber: #f08c00;
 }
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { background-color: oklch(0.10 0.05 265); }
+  html { background-color: var(--background); }
   body {
     color: var(--color-foreground);
     background:
-      radial-gradient(ellipse at 50% -20%, oklch(0.22 0.09 268 / 0.55), transparent 60%),
-      linear-gradient(180deg, oklch(0.10 0.05 265) 0%, oklch(0.08 0.04 265) 100%);
-    background-attachment: fixed;
+      radial-gradient(1200px 600px at 85% -10%, #e4dcff 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, #e6ebff 0%, transparent 55%),
+      var(--background);
     min-height: 100vh;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.01em; }
-  ::selection { background: var(--color-silver); color: var(--color-background); }
+  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.005em; font-weight: 400; }
+  ::selection { background: var(--violet); color: #fff; }
 }
 
 @utility text-silver-gradient {
-  background: linear-gradient(180deg, #eef1fb 0%, #b7c0dc 60%, #7a86ac 100%);
+  background: linear-gradient(180deg, #6d4aff 0%, #8ea2ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-
-/* Minimalist: flat foreground, no chrome sheen */
-@utility text-chrome {
-  color: var(--color-foreground);
-}
-
+@utility text-chrome { color: var(--color-foreground); }
 @utility grain { position: relative; }
+@utility brand-aura { background: linear-gradient(135deg, #7b5cff 0%, #8ea2ff 100%); }
+@utility deep-blue-gradient { background: linear-gradient(135deg, #6d4aff 0%, #4b2fd6 100%); }
 
-@utility brand-aura {
-  background: linear-gradient(180deg, oklch(0.16 0.07 265), oklch(0.10 0.05 265));
-}
-
-@utility deep-blue-gradient {
-  background: linear-gradient(135deg, oklch(0.18 0.08 268) 0%, oklch(0.10 0.05 262) 100%);
-}
-
+/* Flat white cards — no backdrop blur, so low-end laptops and projectors stay smooth. */
 @utility glass {
-  background: linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0.02));
-  border: 1px solid oklch(1 0 0 / 0.08);
-  backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 20px 60px -30px oklch(0 0 0 / 0.6);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(45, 30, 120, 0.04), 0 12px 32px -18px rgba(45, 30, 120, 0.18);
 }
-
 @utility glass-strong {
-  background: linear-gradient(180deg, oklch(1 0 0 / 0.08), oklch(1 0 0 / 0.03));
-  border: 1px solid oklch(1 0 0 / 0.12);
-  backdrop-filter: blur(24px) saturate(160%);
-  box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.06) inset, 0 30px 80px -30px oklch(0 0 0 / 0.7);
+  background: #ffffff;
+  border: 1px solid #d9d0ff;
+  box-shadow: 0 1px 2px rgba(45, 30, 120, 0.05), 0 24px 60px -28px rgba(75, 47, 214, 0.35);
+}
+@utility panel {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(45, 30, 120, 0.04), 0 12px 32px -18px rgba(45, 30, 120, 0.18);
+}
+@utility label-caps {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+@utility stage-gradient {
+  background:
+    radial-gradient(800px 400px at 100% 0%, rgba(142, 162, 255, 0.45), transparent 60%),
+    radial-gradient(700px 420px at 0% 100%, rgba(255, 255, 255, 0.25), transparent 60%),
+    linear-gradient(135deg, #7b5cff 0%, #6d4aff 45%, #5b3df0 100%);
 }
 
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes bid-flash {
+  0% { background-color: rgba(109, 74, 255, 0.18); }
+  100% { background-color: transparent; }
+}
+.animate-pop-in { animation: pop-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-bid-flash { animation: bid-flash 0.9s ease-out both; }
 
 @keyframes marquee {
   from { transform: translateX(0); }
@@ -163,7 +202,7 @@
 
 .animate-marquee { animation: marquee 40s linear infinite; }
 .animate-shimmer {
-  background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 0.08) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, oklch(0.55 0.2 285 / 0.08) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 3s linear infinite;
 }
@@ -178,8 +217,8 @@
 
 @utility hero-grid {
   background-image:
-    linear-gradient(to right, oklch(0.86 0.02 250 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.86 0.02 250 / 0.06) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.55 0.2 285 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.55 0.2 285 / 0.06) 1px, transparent 1px);
   background-size: 80px 80px;
   animation: drift-grid 20s linear infinite;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 40%, transparent 100%);
