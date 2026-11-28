@@ -13,8 +13,10 @@
 --   * bids after the deadline are rejected; any client may call
 --     finalize_lot() once the clock hits zero and only the first call
 --     sells the player — the rest are harmless no-ops
---   * ceiling hits re-queue the player a limited number of times,
---     then sell at the ceiling, so a player can never loop forever
+--   * reaching the max price always sends the player to the back of the
+--     queue; the auctioneer sets a higher max before he returns
+--   * a short cool-down after each bid stops simultaneous taps from
+--     racing the price to the ceiling in a single instant
 --   * skip sends a player to the back of the queue instead of
 --     deleting them; the auction ends only when every player is sold
 -- =====================================================================
@@ -30,7 +32,8 @@ ALTER TABLE public.auctions
   ADD COLUMN IF NOT EXISTS countdown_seconds int NOT NULL DEFAULT 8,
   ADD COLUMN IF NOT EXISTS squad_size int NOT NULL DEFAULT 9,
   ADD COLUMN IF NOT EXISTS default_purse numeric NOT NULL DEFAULT 1100,
-  ADD COLUMN IF NOT EXISTS max_requeues int NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS bid_cooldown_ms int NOT NULL DEFAULT 1500,
+  ADD COLUMN IF NOT EXISTS last_bid_at timestamptz,
   ADD COLUMN IF NOT EXISTS lot_round int NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS lot_deadline timestamptz,
   ADD COLUMN IF NOT EXISTS lot_remaining_ms int,
@@ -41,14 +44,15 @@ ALTER TABLE public.auctions
 ALTER TABLE public.auctions DROP CONSTRAINT IF EXISTS auctions_settings_check;
 ALTER TABLE public.auctions ADD CONSTRAINT auctions_settings_check CHECK (
   bid_increment > 0 AND countdown_seconds BETWEEN 3 AND 120 AND squad_size BETWEEN 1 AND 50
-  AND default_purse >= 0 AND max_requeues BETWEEN 0 AND 10
+  AND default_purse >= 0 AND bid_cooldown_ms BETWEEN 0 AND 10000
 );
 
 -- ---------- Players: free-form details from CSV + appearance counters ----------
 ALTER TABLE public.players
   ADD COLUMN IF NOT EXISTS details jsonb NOT NULL DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS skip_count int NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS appearances int NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS appearances int NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS needs_reprice boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.players DROP CONSTRAINT IF EXISTS players_status_check;
 ALTER TABLE public.players ADD CONSTRAINT players_status_check
@@ -135,13 +139,13 @@ BEGIN
     LIMIT 1;
   IF _next IS NULL THEN
     UPDATE auctions SET status = 'ended', current_player_id = NULL,
-      lot_deadline = NULL, lot_remaining_ms = NULL, current_bid = NULL, current_bidder = NULL,
+      lot_deadline = NULL, lot_remaining_ms = NULL, current_bid = NULL, current_bidder = NULL, last_bid_at = NULL,
       paused = false, paused_at = NULL
     WHERE id = _auction;
   ELSE
     UPDATE players SET appearances = appearances + 1 WHERE id = _next;
     UPDATE auctions SET status = 'live', current_player_id = _next, lot_round = lot_round + 1,
-      lot_deadline = NULL, lot_remaining_ms = NULL, current_bid = NULL, current_bidder = NULL,
+      lot_deadline = NULL, lot_remaining_ms = NULL, current_bid = NULL, current_bidder = NULL, last_bid_at = NULL,
       paused = false, paused_at = NULL, pause_offset_ms = 0
     WHERE id = _auction;
   END IF;
@@ -247,14 +251,14 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.update_auction_settings(
   _auction_id uuid, _bid_increment numeric, _countdown_seconds int,
-  _squad_size int, _default_purse numeric, _max_requeues int)
+  _squad_size int, _default_purse numeric, _bid_cooldown_ms int)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _old_purse numeric;
 BEGIN
   PERFORM public._require_host(_auction_id);
   SELECT default_purse INTO _old_purse FROM auctions WHERE id = _auction_id FOR UPDATE;
   UPDATE auctions SET bid_increment = _bid_increment, countdown_seconds = _countdown_seconds,
-    squad_size = _squad_size, default_purse = _default_purse, max_requeues = _max_requeues
+    squad_size = _squad_size, default_purse = _default_purse, bid_cooldown_ms = _bid_cooldown_ms
   WHERE id = _auction_id;
   -- Captains still on the old default follow the new default purse.
   UPDATE participants SET wallet = _default_purse
@@ -295,7 +299,8 @@ BEGIN
   END IF;
   UPDATE players SET name = COALESCE(NULLIF(trim(_name), ''), name),
     base_price = _base_price, max_price = _max_price,
-    details = COALESCE(_details, details)
+    details = COALESCE(_details, details),
+    needs_reprice = false
   WHERE id = _player_id;
 END $$;
 
@@ -347,6 +352,9 @@ BEGIN
   IF a.paused THEN RAISE EXCEPTION 'Auction is paused'; END IF;
   IF a.current_player_id IS DISTINCT FROM _player_id THEN RAISE EXCEPTION 'That player is no longer on the block'; END IF;
   IF a.lot_deadline IS NOT NULL AND now() > a.lot_deadline THEN RAISE EXCEPTION 'Too late — bidding has closed'; END IF;
+  IF a.last_bid_at IS NOT NULL AND now() < a.last_bid_at + make_interval(secs => a.bid_cooldown_ms / 1000.0) THEN
+    RAISE EXCEPTION 'Hold on — the next bid opens in a moment';
+  END IF;
 
   SELECT wallet INTO _wallet FROM participants WHERE auction_id = _auction_id AND user_id = _uid AND approved;
   IF _wallet IS NULL THEN RAISE EXCEPTION 'You are not an approved captain'; END IF;
@@ -376,25 +384,21 @@ BEGIN
   _ceiling := _amount >= p.max_price AND p.max_price < 1000000;
 
   IF NOT _ceiling THEN
-    UPDATE auctions SET current_bid = _amount, current_bidder = _uid,
-      lot_deadline = now() + make_interval(secs => a.countdown_seconds)
+    UPDATE auctions SET current_bid = _amount, current_bidder = _uid, last_bid_at = now(),
+      lot_deadline = now() + make_interval(secs => a.countdown_seconds + a.bid_cooldown_ms / 1000.0)
     WHERE id = _auction_id;
     RETURN jsonb_build_object('result', 'bid', 'amount', _amount);
   END IF;
 
-  -- Ceiling reached.
-  IF p.reschedule_count < a.max_requeues THEN
-    UPDATE players SET reschedule_count = reschedule_count + 1 WHERE id = _player_id;
-    PERFORM public._to_back(_player_id);
-    _res := jsonb_build_object('result', 'requeued', 'player_id', _player_id, 'player_name', p.name,
-      'amount', _amount, 'buyer', _uid, 'at', now());
-    UPDATE auctions SET last_result = _res WHERE id = _auction_id;
-    PERFORM public._advance(_auction_id);
-    RETURN _res;
-  END IF;
-
-  -- Already re-auctioned the maximum number of times: first to the ceiling wins.
-  RETURN public._sell(_auction_id, _player_id, _uid, _amount, 'ceiling');
+  -- Max price reached: always back to the end of the queue for a re-auction.
+  -- The auctioneer is prompted to set a higher max price before he returns.
+  UPDATE players SET reschedule_count = reschedule_count + 1, needs_reprice = true WHERE id = _player_id;
+  PERFORM public._to_back(_player_id);
+  _res := jsonb_build_object('result', 'requeued', 'player_id', _player_id, 'player_name', p.name,
+    'amount', _amount, 'buyer', _uid, 'at', now());
+  UPDATE auctions SET last_result = _res WHERE id = _auction_id;
+  PERFORM public._advance(_auction_id);
+  RETURN _res;
 END $$;
 
 -- Called by any screen when the countdown reaches zero. Only the first call

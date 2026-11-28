@@ -22,7 +22,8 @@ export type Auction = {
   countdown_seconds: number;
   squad_size: number;
   default_purse: number;
-  max_requeues: number;
+  bid_cooldown_ms: number;
+  last_bid_at: string | null;
   lot_round: number;
   lot_deadline: string | null;
   lot_remaining_ms: number | null;
@@ -47,6 +48,7 @@ export type Player = {
   reschedule_count: number;
   skip_count: number;
   appearances: number;
+  needs_reprice: boolean;
   details: Record<string, string>;
 };
 

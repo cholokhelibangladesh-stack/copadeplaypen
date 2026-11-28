@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { INFINITY_PRICE, isUncapped } from "@/lib/format";
+import { INFINITY_PRICE, formatBDT, isUncapped } from "@/lib/format";
 import { errMsg, type Player } from "@/lib/auction-types";
 import { Field, btnGhost, btnPrimary, inputCls } from "./brand";
 
@@ -70,6 +70,12 @@ export function PlayerDialog({
           <DialogTitle className="font-anton text-4xl uppercase tracking-tight text-ink">
             {player.name}
           </DialogTitle>
+          {player.needs_reprice && (
+            <p className="rounded-xl bg-amber/15 px-3 py-2 text-sm font-semibold text-amber">
+              Reached his max price of {formatBDT(player.max_price)}. Set a higher max before he
+              comes back.
+            </p>
+          )}
           {(player.reschedule_count > 0 || player.skip_count > 0) && (
             <p className="text-sm text-muted-foreground">
               Sent back {player.reschedule_count + player.skip_count}× — set the price for the next

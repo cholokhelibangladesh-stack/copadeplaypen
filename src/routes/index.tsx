@@ -23,7 +23,7 @@ const STEPS = [
   },
   {
     t: "Max price = re-auction",
-    d: "Reach a player's max price and he goes to the back of the queue, so the auctioneer can re-price him for the next round.",
+    d: "Reach a player's max price and he goes to the back of the queue. The auctioneer raises his max price before he comes back.",
   },
 ];
 

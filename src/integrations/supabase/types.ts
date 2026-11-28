@@ -30,7 +30,8 @@ export type Database = {
           countdown_seconds: number
           squad_size: number
           default_purse: number
-          max_requeues: number
+          bid_cooldown_ms: number
+          last_bid_at: string | null
           lot_round: number
           lot_deadline: string | null
           lot_remaining_ms: number | null
@@ -53,7 +54,8 @@ export type Database = {
           countdown_seconds?: number
           squad_size?: number
           default_purse?: number
-          max_requeues?: number
+          bid_cooldown_ms?: number
+          last_bid_at?: string | null
           lot_round?: number
           lot_deadline?: string | null
           lot_remaining_ms?: number | null
@@ -76,7 +78,8 @@ export type Database = {
           countdown_seconds?: number
           squad_size?: number
           default_purse?: number
-          max_requeues?: number
+          bid_cooldown_ms?: number
+          last_bid_at?: string | null
           lot_round?: number
           lot_deadline?: string | null
           lot_remaining_ms?: number | null
@@ -185,6 +188,7 @@ export type Database = {
           details: Json
           skip_count: number
           appearances: number
+          needs_reprice: boolean
         }
         Insert: {
           auction_id: string
@@ -201,6 +205,7 @@ export type Database = {
           details?: Json
           skip_count?: number
           appearances?: number
+          needs_reprice?: boolean
         }
         Update: {
           auction_id?: string
@@ -217,6 +222,7 @@ export type Database = {
           details?: Json
           skip_count?: number
           appearances?: number
+          needs_reprice?: boolean
         }
         Relationships: [
           {
@@ -301,7 +307,7 @@ export type Database = {
           _bid_increment: number
           _countdown_seconds: number
           _default_purse: number
-          _max_requeues: number
+          _bid_cooldown_ms: number
           _squad_size: number
         }
         Returns: undefined

@@ -123,7 +123,7 @@ function SettingsCard({ auction }: { auction: Auction }) {
     timer: String(auction.countdown_seconds),
     squad: String(auction.squad_size),
     purse: String(auction.default_purse),
-    requeues: String(auction.max_requeues),
+    gap: String(auction.bid_cooldown_ms / 1000),
   });
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -132,14 +132,14 @@ function SettingsCard({ auction }: { auction: Auction }) {
       timer: String(auction.countdown_seconds),
       squad: String(auction.squad_size),
       purse: String(auction.default_purse),
-      requeues: String(auction.max_requeues),
+      gap: String(auction.bid_cooldown_ms / 1000),
     });
   }, [
     auction.bid_increment,
     auction.countdown_seconds,
     auction.squad_size,
     auction.default_purse,
-    auction.max_requeues,
+    auction.bid_cooldown_ms,
   ]);
 
   const save = async () => {
@@ -150,7 +150,7 @@ function SettingsCard({ auction }: { auction: Auction }) {
       _countdown_seconds: Number(v.timer),
       _squad_size: Number(v.squad),
       _default_purse: Number(v.purse),
-      _max_requeues: Number(v.requeues),
+      _bid_cooldown_ms: Math.round(Number(v.gap) * 1000),
     });
     setSaving(false);
     if (error) toast.error(errMsg(error));
@@ -201,16 +201,17 @@ function SettingsCard({ auction }: { auction: Auction }) {
         </Field>
         <div className="col-span-2">
           <Field
-            label="Re-auctions at max price"
-            hint="When bidding reaches a player's max price he goes to the back of the queue this many times. After that, the first captain to reach the max price wins him."
+            label="Pause between bids (seconds)"
+            hint="After every bid, bidding locks briefly so captains can't all tap at once and race the price to the max. Reaching a player's max price always sends him to the back of the queue; set a higher max before he returns."
           >
             <input
               className={inputCls}
               type="number"
               min={0}
               max={10}
-              value={v.requeues}
-              onChange={(e) => setV({ ...v, requeues: e.target.value })}
+              step={0.5}
+              value={v.gap}
+              onChange={(e) => setV({ ...v, gap: e.target.value })}
             />
           </Field>
         </div>

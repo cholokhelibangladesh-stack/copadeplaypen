@@ -23,8 +23,9 @@ export function Countdown({
 }: Props) {
   const now = useServerNow(serverOffsetMs, 100);
   const running = !!deadline && !paused;
+  // The deadline includes the short post-bid lock, so the clock holds at full until it ends.
   const msLeft = running
-    ? Math.max(0, Date.parse(deadline!) - now)
+    ? Math.min(total * 1000, Math.max(0, Date.parse(deadline!) - now))
     : paused && remainingMs !== null
       ? remainingMs
       : total * 1000;

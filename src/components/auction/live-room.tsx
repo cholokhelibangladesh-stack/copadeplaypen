@@ -27,6 +27,7 @@ import {
   type Player,
   type Team,
 } from "@/lib/auction-types";
+import { useServerNow } from "@/hooks/use-auction-room";
 import { Countdown } from "./countdown";
 import { PlayerDialog } from "./player-dialog";
 import { PlayersCard } from "./host-lobby";
@@ -104,7 +105,12 @@ export function LiveRoom({
             onEdit={isHost && auction.current_bid === null ? () => setEditing(player) : undefined}
           />
           {myTeam && !isHost && !wide && (
-            <CaptainPanel auction={auction} player={player} team={myTeam} />
+            <CaptainPanel
+              auction={auction}
+              player={player}
+              team={myTeam}
+              serverOffsetMs={serverOffsetMs}
+            />
           )}
           <BidLadder bids={bids} names={names} userId={userId} />
           {myTeam && !isHost && <MySquad team={myTeam} />}
@@ -113,7 +119,13 @@ export function LiveRoom({
 
         <aside className="min-w-0 space-y-6">
           {myTeam && !isHost && wide && (
-            <CaptainPanel auction={auction} player={player} team={myTeam} side />
+            <CaptainPanel
+              auction={auction}
+              player={player}
+              team={myTeam}
+              serverOffsetMs={serverOffsetMs}
+              side
+            />
           )}
           <TeamsBoard teams={teams} auction={auction} userId={userId} isHost={isHost} />
           <QueuePanel auction={auction} players={players} isHost={isHost} onEdit={setEditing} />
@@ -178,6 +190,11 @@ function Stage({
           {player.appearances > 1 && (
             <span className="rounded-full bg-[#ffd166] px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#3d2a00]">
               {ordinal(player.appearances)} time up{backTimes > 0 ? ` · re-auction` : ""}
+            </span>
+          )}
+          {onEdit && player.needs_reprice && (
+            <span className="rounded-full bg-[#ffd166] px-3 py-1 text-xs font-bold text-[#3d2a00]">
+              Max price not raised since last time
             </span>
           )}
           {onEdit && (
@@ -248,7 +265,9 @@ function Stage({
               {leader ? (
                 <>
                   Leading:{" "}
-                  <span className="inline-block whitespace-nowrap rounded-lg bg-white px-2 py-0.5 text-violet-deep">{leader}</span>
+                  <span className="inline-block whitespace-nowrap rounded-lg bg-white px-2 py-0.5 text-violet-deep">
+                    {leader}
+                  </span>
                 </>
               ) : (
                 <span className="text-white/75">No bids yet</span>
@@ -263,9 +282,7 @@ function Stage({
                   />
                 </div>
                 <p className="mt-1 text-xs text-white/75">
-                  {player.reschedule_count < auction.max_requeues
-                    ? "Reaching the max price sends him to the back of the queue"
-                    : "Re-auction limit used — first captain to reach max price wins him"}
+                  Reaching the max price sends him to the back of the queue for a re-auction
                 </p>
               </div>
             )}
@@ -356,11 +373,13 @@ function CaptainPanel({
   auction,
   player,
   team,
+  serverOffsetMs,
   side = false,
 }: {
   auction: Auction;
   player: Player;
   team: Team;
+  serverOffsetMs: number;
   side?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -369,7 +388,14 @@ function CaptainPanel({
   const full = team.roster.length >= auction.squad_size;
   const broke = amount > team.left;
   const hitsMax = !isUncapped(player.max_price) && amount >= Number(player.max_price);
-  const disabled = busy || auction.paused || leading || full || broke;
+  // Short lock after every bid so simultaneous taps can't race the price.
+  const now = useServerNow(serverOffsetMs, 100);
+  const coolUntil = auction.last_bid_at
+    ? Date.parse(auction.last_bid_at) + auction.bid_cooldown_ms
+    : 0;
+  const coolLeft = Math.max(0, coolUntil - now);
+  const cooling = coolLeft > 0;
+  const disabled = busy || auction.paused || leading || full || broke || cooling;
 
   const bid = useCallback(async () => {
     if (disabled) return;
@@ -405,11 +431,11 @@ function CaptainPanel({
         ? `Squad full (${auction.squad_size}). Release a player to bid again`
         : broke
           ? "Not enough purse left"
-          : hitsMax
-            ? player.reschedule_count < auction.max_requeues
+          : cooling
+            ? `Next bid opens in ${(coolLeft / 1000).toFixed(1)}s`
+            : hitsMax
               ? "This bid hits the max price — player goes back to the queue"
-              : "This bid hits the max price — you win him outright"
-            : "Tap or press Space to bid";
+              : "Tap or press Space to bid";
 
   return (
     <section
@@ -421,7 +447,7 @@ function CaptainPanel({
         <button
           onClick={bid}
           disabled={disabled}
-          className={`rounded-2xl px-5 py-4 text-left transition md:px-6 md:py-6 ${disabled ? "cursor-not-allowed bg-muted text-muted-foreground" : "bg-violet text-white shadow-[0_18px_40px_-18px_rgba(109,74,255,1)] hover:bg-violet-deep active:scale-[0.99]"}`}
+          className={`relative overflow-hidden rounded-2xl px-5 py-4 text-left transition md:px-6 md:py-6 ${disabled ? "cursor-not-allowed bg-muted text-muted-foreground" : "bg-violet text-white shadow-[0_18px_40px_-18px_rgba(109,74,255,1)] hover:bg-violet-deep active:scale-[0.99]"}`}
         >
           <span className="block text-xs font-bold uppercase tracking-[0.18em] opacity-80">
             {auction.current_bid === null ? "Open the bidding" : "Raise to"}
@@ -430,6 +456,13 @@ function CaptainPanel({
             {busy ? "…" : <Money value={amount} />}
           </span>
           <span className="mt-1.5 block text-xs font-semibold opacity-90 md:text-sm">{note}</span>
+          {cooling && (
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 h-1.5 bg-violet transition-[width] duration-100 ease-linear"
+              style={{ width: `${(1 - coolLeft / Math.max(1, auction.bid_cooldown_ms)) * 100}%` }}
+            />
+          )}
         </button>
         <div className={side ? "px-1" : "w-28 md:w-56"}>
           <p className="label-caps flex items-center gap-1.5">
@@ -753,10 +786,16 @@ function QueuePanel({
                   <p className="truncate font-semibold text-ink">{p.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatBDT(p.base_price)} → {formatBDT(p.max_price)}
-                    {back > 0 && (
+                    {p.needs_reprice ? (
                       <span className="ml-1.5 rounded bg-amber/15 px-1.5 py-0.5 font-bold text-amber">
-                        back ×{back}
+                        Set new max
                       </span>
+                    ) : (
+                      back > 0 && (
+                        <span className="ml-1.5 rounded bg-lilac px-1.5 py-0.5 font-bold text-violet-deep">
+                          back ×{back}
+                        </span>
+                      )
                     )}
                   </p>
                 </div>
@@ -841,7 +880,8 @@ function ResultOverlay({
           )}
           {r.result === "requeued" && (
             <p className="mt-4 text-xl font-semibold text-muted-foreground">
-              Back to the end of the queue for a re-auction
+              Back to the end of the queue. The auctioneer sets a higher max price for the
+              re-auction.
             </p>
           )}
           {r.result === "skipped" && (
