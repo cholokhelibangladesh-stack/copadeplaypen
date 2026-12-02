@@ -1,33 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  ArrowDownAZ,
-  Check,
-  Copy,
-  Download,
-  FileUp,
-  Pencil,
-  Play,
-  Plus,
-  Trash2,
-  Users,
-  X,
-} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CSV_TEMPLATE, downloadText, playersFromCsv, type CsvResult } from "@/lib/csv";
 import { INFINITY_PRICE, formatBDT } from "@/lib/format";
-import { errMsg, type Auction, type Participant, type Player } from "@/lib/auction-types";
-import { Field, btnGhost, btnPrimary, btnSoft, inputCls } from "./brand";
+import {
+  errMsg,
+  type Auction,
+  type Participant,
+  type Player,
+  type Sponsor,
+} from "@/lib/auction-types";
+import { Field, SectionHead, btnGhost, btnPrimary, btnSoft, btnText, inputCls } from "./brand";
 import { PlayerDialog } from "./player-dialog";
+import { SponsorManager } from "./sponsors";
 
 type Props = {
   auction: Auction;
   players: Player[];
   participants: Participant[];
+  sponsors: Sponsor[];
   names: Record<string, string>;
 };
 
-export function HostLobby({ auction, players, participants, names }: Props) {
+export function HostLobby({ auction, players, participants, sponsors, names }: Props) {
   const approved = participants.filter((p) => p.approved);
   const pending = participants.filter((p) => !p.approved);
   const [starting, setStarting] = useState(false);
@@ -37,7 +32,6 @@ export function HostLobby({ auction, players, participants, names }: Props) {
     const { error } = await supabase.rpc("start_auction", { _auction_id: auction.id });
     setStarting(false);
     if (error) toast.error(errMsg(error));
-    else toast.success("Auction is live");
   };
 
   const copyCode = () => {
@@ -48,98 +42,114 @@ export function HostLobby({ auction, players, participants, names }: Props) {
   const ready = approved.length > 0 && players.some((p) => p.status === "pending");
 
   return (
-    <div className="space-y-6 animate-rise">
-      <section className="panel overflow-hidden">
-        <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-8">
-          <div>
-            <p className="label-caps">Auctioneer console</p>
-            <h2 className="mt-2 font-anton text-5xl uppercase leading-none tracking-tight text-ink md:text-6xl">
-              Set the room
-            </h2>
-            <p className="mt-3 max-w-xl text-[15px] text-muted-foreground">
-              Upload your player list, approve the captains, check the rules — then start the
-              auction. Players are auctioned in alphabetical order.
-            </p>
-          </div>
-          <button
-            onClick={copyCode}
-            className="group rounded-2xl bg-lilac px-6 py-4 text-left transition hover:bg-[#ddd4ff]"
-          >
-            <span className="label-caps flex items-center gap-2 text-violet-deep">
-              Join code <Copy size={12} />
-            </span>
-            <span className="mt-1 block font-mono text-4xl font-semibold tracking-[0.3em] text-violet-deep">
-              {auction.join_code}
-            </span>
-          </button>
+    <div>
+      <header className="enter grid gap-8 pb-12 md:grid-cols-[1fr_auto] md:items-end">
+        <div>
+          <p className="label-caps">Auctioneer</p>
+          <h2 className="mt-3 font-anton text-6xl uppercase leading-[0.9] tracking-tight text-ink md:text-8xl">
+            Set the room
+          </h2>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+            Upload the players, approve your captains, add sponsor logos and check the rules.
+            Players go up in alphabetical order.
+          </p>
         </div>
-        <div className="grid grid-cols-3 border-t border-border bg-lilac-soft text-center">
-          <Stat label="Captains" value={`${approved.length}`} />
-          <Stat label="Waiting" value={`${pending.length}`} highlight={pending.length > 0} />
-          <Stat label="Players" value={`${players.length}`} />
-        </div>
-      </section>
+        <button
+          onClick={copyCode}
+          className="press text-left md:text-right"
+          aria-label={`Copy join code ${auction.join_code}`}
+        >
+          <span className="label-caps">Join code · tap to copy</span>
+          <span className="mt-2 block font-mono text-5xl font-semibold tracking-[0.25em] text-violet md:text-6xl">
+            {auction.join_code}
+          </span>
+        </button>
+      </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-        <div className="space-y-6">
-          <SettingsCard auction={auction} />
-          <CaptainsCard auction={auction} approved={approved} pending={pending} names={names} />
-          <button
-            onClick={start}
-            disabled={!ready || starting}
-            className={`${btnPrimary} w-full py-5 text-base`}
-          >
-            <Play size={18} /> {starting ? "Starting…" : "Start the auction"}
-          </button>
-          {!ready && (
-            <p className="text-center text-sm text-muted-foreground">
-              {players.length === 0
-                ? "Upload a player list to begin."
-                : "Approve at least one captain to begin."}
-            </p>
-          )}
+      <dl className="enter grid grid-cols-3 hairline-t hairline-b" style={{ ["--d" as string]: 1 }}>
+        {[
+          ["Captains", approved.length],
+          ["Waiting to join", pending.length],
+          ["Players", players.length],
+        ].map(([k, v], i) => (
+          <div key={String(k)} className={`py-6 ${i ? "border-l border-[var(--hair)] pl-6" : ""}`}>
+            <dt className="label-caps">{k}</dt>
+            <dd
+              key={String(v)}
+              className={`digit-in mt-1 font-anton text-5xl ${k === "Waiting to join" && Number(v) > 0 ? "text-violet" : "text-ink"}`}
+            >
+              {v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-16 grid gap-x-20 gap-y-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="space-y-20">
+          <div className="enter" style={{ ["--d" as string]: 2 }}>
+            <RulesSection auction={auction} />
+          </div>
+          <div className="enter" style={{ ["--d" as string]: 3 }}>
+            <CaptainsSection
+              auction={auction}
+              approved={approved}
+              pending={pending}
+              names={names}
+            />
+          </div>
         </div>
-        <PlayersCard auction={auction} players={players} />
+        <div className="space-y-20">
+          <div className="enter" style={{ ["--d" as string]: 2 }}>
+            <PlayersCard auction={auction} players={players} n="03" />
+          </div>
+          <div className="enter" style={{ ["--d" as string]: 3 }}>
+            <SponsorManager auction={auction} sponsors={sponsors} n="04" />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-24 grid gap-6 hairline-t pt-10 md:grid-cols-[1fr_auto] md:items-center">
+        <p className="text-lg text-muted-foreground">
+          {ready
+            ? `${players.length} players and ${approved.length} captains are ready. Opening the room starts with ${players.find((p) => p.status === "pending")?.name ?? "the first player"}.`
+            : players.length === 0
+              ? "Upload a player list to open the room."
+              : "Approve at least one captain to open the room."}
+        </p>
+        <button
+          onClick={start}
+          disabled={!ready || starting}
+          className={`${btnPrimary} px-10 py-5 text-base`}
+        >
+          {starting ? "Opening" : "Open the room"}
+        </button>
       </div>
     </div>
   );
 }
 
-function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className="px-4 py-4">
-      <p className="label-caps">{label}</p>
-      <p className={`mt-1 font-anton text-3xl ${highlight ? "text-violet" : "text-ink"}`}>
-        {value}
-      </p>
-    </div>
-  );
-}
-
-/* ---------------- Rules / settings ---------------- */
-function SettingsCard({ auction }: { auction: Auction }) {
-  const [v, setV] = useState({
+/* ---------------- 01 Rules ---------------- */
+function RulesSection({ auction }: { auction: Auction }) {
+  const fromAuction = () => ({
     inc: String(auction.bid_increment),
     timer: String(auction.countdown_seconds),
     squad: String(auction.squad_size),
     purse: String(auction.default_purse),
     gap: String(auction.bid_cooldown_ms / 1000),
+    big: String(auction.marquee_price),
   });
+  const [v, setV] = useState(fromAuction);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    setV({
-      inc: String(auction.bid_increment),
-      timer: String(auction.countdown_seconds),
-      squad: String(auction.squad_size),
-      purse: String(auction.default_purse),
-      gap: String(auction.bid_cooldown_ms / 1000),
-    });
+    setV(fromAuction());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     auction.bid_increment,
     auction.countdown_seconds,
     auction.squad_size,
     auction.default_purse,
     auction.bid_cooldown_ms,
+    auction.marquee_price,
   ]);
 
   const save = async () => {
@@ -151,25 +161,21 @@ function SettingsCard({ auction }: { auction: Auction }) {
       _squad_size: Number(v.squad),
       _default_purse: Number(v.purse),
       _bid_cooldown_ms: Math.round(Number(v.gap) * 1000),
+      _marquee_price: Number(v.big),
     });
     setSaving(false);
     if (error) toast.error(errMsg(error));
     else toast.success("Rules saved");
   };
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setV({ ...v, [k]: e.target.value });
 
   return (
-    <section className="panel p-6">
-      <p className="label-caps">Rules</p>
-      <h3 className="mt-1 font-anton text-3xl uppercase text-ink">Auction settings</h3>
-      <div className="mt-5 grid grid-cols-2 gap-4">
-        <Field label="Bid increment (k)">
-          <input
-            className={inputCls}
-            type="number"
-            min={1}
-            value={v.inc}
-            onChange={(e) => setV({ ...v, inc: e.target.value })}
-          />
+    <section>
+      <SectionHead n="01" title="Rules" />
+      <div className="grid grid-cols-2 gap-x-8 gap-y-8">
+        <Field label="Raise per bid (k)">
+          <input className={inputCls} type="number" min={1} value={v.inc} onChange={set("inc")} />
         </Field>
         <Field label="Timer (seconds)">
           <input
@@ -178,7 +184,7 @@ function SettingsCard({ auction }: { auction: Auction }) {
             min={3}
             max={120}
             value={v.timer}
-            onChange={(e) => setV({ ...v, timer: e.target.value })}
+            onChange={set("timer")}
           />
         </Field>
         <Field label="Players per captain">
@@ -187,7 +193,7 @@ function SettingsCard({ auction }: { auction: Auction }) {
             type="number"
             min={1}
             value={v.squad}
-            onChange={(e) => setV({ ...v, squad: e.target.value })}
+            onChange={set("squad")}
           />
         </Field>
         <Field label="Purse per captain (k)">
@@ -196,35 +202,43 @@ function SettingsCard({ auction }: { auction: Auction }) {
             type="number"
             min={0}
             value={v.purse}
-            onChange={(e) => setV({ ...v, purse: e.target.value })}
+            onChange={set("purse")}
           />
         </Field>
-        <div className="col-span-2">
-          <Field
-            label="Pause between bids (seconds)"
-            hint="After every bid, bidding locks briefly so captains can't all tap at once and race the price to the max. Reaching a player's max price always sends him to the back of the queue; set a higher max before he returns."
-          >
-            <input
-              className={inputCls}
-              type="number"
-              min={0}
-              max={10}
-              step={0.5}
-              value={v.gap}
-              onChange={(e) => setV({ ...v, gap: e.target.value })}
-            />
-          </Field>
-        </div>
+        <Field
+          label="Pause between bids (s)"
+          hint="Stops everyone tapping at once. The timer starts after it."
+        >
+          <input
+            className={inputCls}
+            type="number"
+            min={0}
+            max={10}
+            step={0.5}
+            value={v.gap}
+            onChange={set("gap")}
+          />
+        </Field>
+        <Field
+          label="Big-buy celebration from (k)"
+          hint="Sales at or above this get the full-screen signing."
+        >
+          <input className={inputCls} type="number" min={0} value={v.big} onChange={set("big")} />
+        </Field>
       </div>
-      <button onClick={save} disabled={saving} className={`${btnSoft} mt-5 w-full`}>
-        {saving ? "Saving…" : "Save rules"}
+      <p className="mt-8 text-[15px] leading-relaxed text-muted-foreground">
+        A player who reaches his max price always goes to the back of the queue. Raise his max
+        before he returns. Each new player is shown for two seconds before bidding opens.
+      </p>
+      <button onClick={save} disabled={saving} className={`${btnSoft} mt-6`}>
+        {saving ? "Saving" : "Save rules"}
       </button>
     </section>
   );
 }
 
-/* ---------------- Captains ---------------- */
-function CaptainsCard({
+/* ---------------- 02 Captains ---------------- */
+function CaptainsSection({
   auction,
   approved,
   pending,
@@ -245,36 +259,30 @@ function CaptainsCard({
   };
 
   return (
-    <section className="panel overflow-hidden">
-      <div className="flex items-end justify-between p-6 pb-4">
-        <div>
-          <p className="label-caps">Seats</p>
-          <h3 className="mt-1 font-anton text-3xl uppercase text-ink">Captains</h3>
-        </div>
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-          <Users size={14} /> {approved.length}/15
-        </span>
-      </div>
-
+    <section>
+      <SectionHead
+        n="02"
+        title="Captains"
+        aside={
+          <span className="font-mono text-sm text-muted-foreground">{approved.length}/15</span>
+        }
+      />
       {pending.length > 0 && (
-        <div className="border-y border-border bg-lilac-soft px-6 py-3">
-          <p className="label-caps text-violet-deep">Asking to join · {pending.length}</p>
-          <ul className="mt-2 space-y-2">
+        <div className="mb-8">
+          <p className="label-caps text-violet">Asking to join</p>
+          <ul className="mt-3 hairline-t">
             {pending.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 animate-slide-in">
+              <li
+                key={p.id}
+                className="feed-in flex items-center justify-between gap-3 hairline-b py-3.5"
+              >
                 <span className="font-semibold text-ink">{names[p.user_id] ?? "Captain"}</span>
-                <span className="flex gap-2">
-                  <button
-                    onClick={() => approve(p.id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-sold px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
-                  >
-                    <Check size={13} /> Approve
+                <span className="flex items-center gap-5">
+                  <button onClick={() => remove(p.id)} className={`${btnText} text-destructive`}>
+                    Decline
                   </button>
-                  <button
-                    onClick={() => remove(p.id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-destructive ring-1 ring-border hover:bg-destructive/5"
-                  >
-                    <X size={13} /> Deny
+                  <button onClick={() => approve(p.id)} className={`${btnPrimary} px-4 py-2`}>
+                    Let in
                   </button>
                 </span>
               </li>
@@ -282,14 +290,14 @@ function CaptainsCard({
           </ul>
         </div>
       )}
-
       {approved.length === 0 ? (
-        <p className="px-6 pb-6 text-sm text-muted-foreground">
-          Share the join code <b className="font-mono text-violet-deep">{auction.join_code}</b> with
-          your captains.
+        <p className="text-[15px] text-muted-foreground">
+          Share the code{" "}
+          <span className="font-mono font-semibold text-violet">{auction.join_code}</span> with your
+          captains.
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="hairline-t">
           {approved.map((p) => (
             <CaptainRow
               key={p.id}
@@ -319,39 +327,42 @@ function CaptainRow({ p, name, onRemove }: { p: Participant; name: string; onRem
     } else toast.success(`${name}'s purse is now ${formatBDT(Number(purse))}`);
   };
   return (
-    <li className="flex items-center justify-between gap-3 px-6 py-3">
+    <li className="enter flex items-center justify-between gap-4 hairline-b py-3">
       <span className="min-w-0 truncate font-semibold text-ink">{name}</span>
-      <span className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">Purse</span>
-        <input
-          className="w-24 rounded-lg border border-border px-2 py-1.5 text-right text-sm font-semibold outline-none focus:border-violet"
-          type="number"
-          value={purse}
-          onChange={(e) => setPurse(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        />
-        <button
-          onClick={onRemove}
-          className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
-          aria-label={`Remove ${name}`}
-        >
-          <X size={15} />
+      <span className="flex items-center gap-4">
+        <label className="flex items-baseline gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            Purse
+          </span>
+          <input
+            aria-label={`${name} purse`}
+            className="w-20 border-0 border-b border-[#ddd5fb] bg-transparent py-1 text-right font-mono text-sm tabular-nums outline-none focus:border-violet"
+            type="number"
+            value={purse}
+            onChange={(e) => setPurse(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          />
+        </label>
+        <button onClick={onRemove} className={`${btnText} text-muted-foreground`}>
+          Remove
         </button>
       </span>
     </li>
   );
 }
 
-/* ---------------- Players (CSV) ---------------- */
+/* ---------------- 03 Players (CSV) ---------------- */
 export function PlayersCard({
   auction,
   players,
   compact = false,
+  n,
 }: {
   auction: Auction;
   players: Player[];
   compact?: boolean;
+  n?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<CsvResult | null>(null);
@@ -364,8 +375,7 @@ export function PlayersCard({
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     setFileName(f.name);
-    const text = await f.text();
-    setPreview(playersFromCsv(text));
+    setPreview(playersFromCsv(await f.text()));
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -389,7 +399,7 @@ export function PlayersCard({
     const max = quick.max.trim() === "" ? INFINITY_PRICE : Number(quick.max);
     if (!quick.name.trim() || !Number.isFinite(base) || !Number.isFinite(max) || max < base) {
       return toast.error(
-        "Enter a name, a base price, and a max price at least as high (blank max = no cap)",
+        "Enter a name, a base price, and a max at least as high (blank max means no cap)",
       );
     }
     const { error } = await supabase.rpc("import_players", {
@@ -406,7 +416,7 @@ export function PlayersCard({
       _auction_id: auction.id,
     });
     if (error) toast.error(errMsg(error));
-    else toast.success("Queue sorted A → Z");
+    else toast.success("Queue sorted A to Z");
   };
 
   const del = async (p: Player) => {
@@ -416,33 +426,31 @@ export function PlayersCard({
   };
 
   return (
-    <section className="panel flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3 p-6 pb-4">
-        <div>
-          <p className="label-caps">Player list</p>
-          <h3 className="mt-1 font-anton text-3xl uppercase text-ink">
-            {compact ? "Add players" : "The draft"}
-          </h3>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className={btnGhost}
-            onClick={() => downloadText("copa-players-template.csv", CSV_TEMPLATE)}
-          >
-            <Download size={14} /> Template
-          </button>
-          <button className={btnSoft} onClick={() => fileRef.current?.click()}>
-            <FileUp size={14} /> Upload CSV
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            onChange={(e) => onFile(e.target.files?.[0])}
-          />
-        </div>
-      </div>
+    <section>
+      <SectionHead
+        n={n}
+        title={compact ? "Add players" : "Players"}
+        aside={
+          <span className="flex gap-6">
+            <button
+              className={btnText}
+              onClick={() => downloadText("copa-players-template.csv", CSV_TEMPLATE)}
+            >
+              Template
+            </button>
+            <button className={btnText} onClick={() => fileRef.current?.click()}>
+              Upload CSV
+            </button>
+          </span>
+        }
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        onChange={(e) => onFile(e.target.files?.[0])}
+      />
 
       {!preview && players.length === 0 && (
         <button
@@ -452,54 +460,53 @@ export function PlayersCard({
             e.preventDefault();
             onFile(e.dataTransfer.files?.[0]);
           }}
-          className="mx-6 mb-6 rounded-2xl border-2 border-dashed border-[#cfc3ff] bg-lilac-soft px-6 py-12 text-center transition hover:border-violet"
+          className="press block w-full rounded-2xl border-2 border-dashed border-[#d6ccff] px-8 py-14 text-left hover:border-violet"
         >
-          <FileUp className="mx-auto text-violet" size={28} />
-          <p className="mt-3 font-semibold text-ink">Drop your CSV here, or click to choose</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Columns: <code className="font-mono">name, base_price, max_price</code>. Any extra
-            columns (position, age, category, photo_url…) show on the big screen. Leave max_price
-            blank for no cap.
-          </p>
+          <span className="block font-anton text-4xl uppercase text-violet">Drop the CSV here</span>
+          <span className="mt-3 block max-w-md text-[15px] leading-relaxed text-muted-foreground">
+            Columns <span className="font-mono text-ink">name, base_price, max_price</span>. Extra
+            columns such as position, age or photo_url show on the big screen. Leave max_price blank
+            for no cap.
+          </span>
         </button>
       )}
 
       {preview && (
-        <div className="mx-6 mb-6 rounded-2xl border border-[#d9d0ff] bg-lilac-soft p-5 animate-pop-in">
+        <div className="sheet-in rounded-2xl bg-white/70 p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-semibold text-ink">
-              {fileName}: {preview.players.length} players found
+              {fileName} · {preview.players.length} players
             </p>
             {preview.extraColumns.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Extra details: {preview.extraColumns.join(", ")}
+                Also showing: {preview.extraColumns.join(", ")}
               </p>
             )}
           </div>
           {preview.errors.length > 0 && (
-            <ul className="mt-3 max-h-28 space-y-1 overflow-y-auto rounded-xl bg-white p-3 text-xs text-destructive">
+            <ul className="mt-3 max-h-28 space-y-1 overflow-y-auto text-sm text-destructive">
               {preview.errors.map((e) => (
                 <li key={e}>{e}</li>
               ))}
             </ul>
           )}
           {preview.players.length > 0 && (
-            <ul className="mt-3 max-h-48 divide-y divide-border overflow-y-auto rounded-xl bg-white text-sm">
-              {preview.players.slice(0, 200).map((p, i) => (
-                <li key={i} className="flex justify-between px-3 py-2">
+            <ul className="mt-4 max-h-56 overflow-y-auto hairline-t text-sm">
+              {preview.players.slice(0, 300).map((p, i) => (
+                <li key={i} className="flex justify-between hairline-b py-2">
                   <span className="font-medium">{p.name}</span>
-                  <span className="text-muted-foreground">
-                    {formatBDT(p.base_price)} → {formatBDT(p.max_price)}
+                  <span className="font-mono tabular-nums text-muted-foreground">
+                    {formatBDT(p.base_price)} to {formatBDT(p.max_price)}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button className={btnGhost} onClick={() => setPreview(null)}>
               Cancel
             </button>
-            {players.length > 0 && (
+            {players.length > 0 || compact ? (
               <button
                 className={btnSoft}
                 disabled={importing || !preview.players.length}
@@ -507,8 +514,8 @@ export function PlayersCard({
               >
                 Add to list
               </button>
-            )}
-            {isLobby && (
+            ) : null}
+            {isLobby && !compact && (
               <button
                 className={btnPrimary}
                 disabled={importing || !preview.players.length}
@@ -521,52 +528,54 @@ export function PlayersCard({
         </div>
       )}
 
-      <form onSubmit={addOne} className="mx-6 mb-4 grid grid-cols-[1fr_5rem_5rem_auto] gap-2">
-        <input
-          className={inputCls}
-          placeholder="Add one player…"
-          value={quick.name}
-          onChange={(e) => setQuick({ ...quick, name: e.target.value })}
-        />
-        <input
-          className={inputCls}
-          placeholder="Base"
-          type="number"
-          value={quick.base}
-          onChange={(e) => setQuick({ ...quick, base: e.target.value })}
-        />
-        <input
-          className={inputCls}
-          placeholder="Max"
-          type="number"
-          value={quick.max}
-          onChange={(e) => setQuick({ ...quick, max: e.target.value })}
-        />
-        <button className={btnSoft} aria-label="Add player">
-          <Plus size={16} />
-        </button>
+      <form
+        onSubmit={addOne}
+        className="mt-8 grid grid-cols-[1fr_4.5rem_4.5rem_auto] items-end gap-4"
+      >
+        <Field label="Add one player">
+          <input
+            className={inputCls}
+            placeholder="Name"
+            value={quick.name}
+            onChange={(e) => setQuick({ ...quick, name: e.target.value })}
+          />
+        </Field>
+        <Field label="Base">
+          <input
+            className={inputCls}
+            type="number"
+            value={quick.base}
+            onChange={(e) => setQuick({ ...quick, base: e.target.value })}
+          />
+        </Field>
+        <Field label="Max">
+          <input
+            className={inputCls}
+            type="number"
+            value={quick.max}
+            onChange={(e) => setQuick({ ...quick, max: e.target.value })}
+          />
+        </Field>
+        <button className={`${btnSoft} px-4`}>Add</button>
       </form>
 
       {!compact && players.length > 0 && (
         <>
-          <div className="flex items-center justify-between border-t border-border px-6 py-3">
-            <span className="text-sm text-muted-foreground">Auction order</span>
+          <div className="mt-10 flex items-baseline justify-between">
+            <span className="label-caps">Auction order</span>
             {isLobby && (
-              <button
-                onClick={sortAZ}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet hover:text-violet-deep"
-              >
-                <ArrowDownAZ size={15} /> Sort A → Z
+              <button onClick={sortAZ} className={btnText}>
+                Sort A to Z
               </button>
             )}
           </div>
-          <ul className="max-h-[560px] divide-y divide-border overflow-y-auto border-t border-border">
+          <ol className="mt-3 max-h-[560px] overflow-y-auto hairline-t">
             {players.map((p, i) => (
               <li
                 key={p.id}
-                className="group flex items-center gap-4 px-6 py-3 hover:bg-lilac-soft"
+                className="group flex items-center gap-4 hairline-b py-3 transition-colors hover:bg-white/60"
               >
-                <span className="w-8 font-mono text-xs text-silver-dim">
+                <span className="w-7 font-mono text-[11px] text-silver-dim">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -580,31 +589,22 @@ export function PlayersCard({
                     </p>
                   )}
                 </div>
-                <span className="whitespace-nowrap text-sm font-semibold text-silver">
-                  {formatBDT(p.base_price)} <span className="text-silver-dim">→</span>{" "}
-                  {formatBDT(p.max_price)}
+                <span className="whitespace-nowrap font-mono text-xs tabular-nums text-silver">
+                  {formatBDT(p.base_price)} to {formatBDT(p.max_price)}
                 </span>
-                <span className="flex gap-1">
-                  <button
-                    onClick={() => setEditing(p)}
-                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-lilac hover:text-violet"
-                    aria-label={`Edit ${p.name}`}
-                  >
-                    <Pencil size={15} />
+                <span className="flex gap-4 opacity-70 transition-opacity group-hover:opacity-100">
+                  <button onClick={() => setEditing(p)} className={btnText}>
+                    Edit
                   </button>
                   {isLobby && (
-                    <button
-                      onClick={() => del(p)}
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
-                      aria-label={`Delete ${p.name}`}
-                    >
-                      <Trash2 size={15} />
+                    <button onClick={() => del(p)} className={`${btnText} text-muted-foreground`}>
+                      Delete
                     </button>
                   )}
                 </span>
               </li>
             ))}
-          </ul>
+          </ol>
         </>
       )}
       <PlayerDialog

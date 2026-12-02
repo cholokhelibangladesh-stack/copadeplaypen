@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { INFINITY_PRICE, formatBDT, isUncapped } from "@/lib/format";
 import { errMsg, type Player } from "@/lib/auction-types";
-import { Field, btnGhost, btnPrimary, inputCls } from "./brand";
+import { Field, btnGhost, btnPrimary, btnText, inputCls } from "./brand";
 
 /**
  * Auctioneer-only editor for a player's name, base price, max price and
@@ -64,7 +63,7 @@ export function PlayerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg rounded-3xl border-border bg-white p-7 text-ink">
+      <DialogContent className="sheet-in max-w-lg rounded-3xl border-0 bg-[#f5f2ff] p-8 text-ink shadow-none">
         <DialogHeader>
           <p className="label-caps">Edit player</p>
           <DialogTitle className="font-anton text-4xl uppercase tracking-tight text-ink">
@@ -141,20 +140,20 @@ export function PlayerDialog({
                   />
                   <button
                     type="button"
-                    className="rounded-xl px-2 text-muted-foreground hover:text-destructive"
+                    className="press px-2 text-sm font-semibold text-muted-foreground hover:text-destructive"
                     onClick={() => setFacts(facts.filter((_, j) => j !== i))}
                     aria-label="Remove detail"
                   >
-                    <Trash2 size={16} />
+                    Remove
                   </button>
                 </div>
               ))}
               <button
                 type="button"
-                className={btnGhost}
+                className={btnText}
                 onClick={() => setFacts([...facts, ["", ""]])}
               >
-                <Plus size={14} /> Add detail
+                Add detail
               </button>
             </div>
           </div>

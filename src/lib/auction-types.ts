@@ -2,7 +2,7 @@ export type AuctionStatus = "lobby" | "live" | "ended";
 
 export type LastResult = {
   result: "sold" | "requeued" | "skipped";
-  how?: "timer" | "auctioneer" | "ceiling";
+  how?: "timer" | "auctioneer" | "ceiling" | "assigned";
   player_id: string;
   player_name: string;
   buyer?: string;
@@ -23,6 +23,8 @@ export type Auction = {
   squad_size: number;
   default_purse: number;
   bid_cooldown_ms: number;
+  marquee_price: number;
+  rev: number;
   last_bid_at: string | null;
   lot_round: number;
   lot_deadline: string | null;
@@ -60,6 +62,18 @@ export type Participant = {
   joined_at: string;
   wallet: number;
   display_name: string | null;
+};
+
+export type SponsorTier = "title" | "gold" | "silver" | "partner";
+
+export type Sponsor = {
+  id: string;
+  auction_id: string;
+  name: string;
+  tier: SponsorTier;
+  image_path: string;
+  position: number;
+  url: string;
 };
 
 export type Bid = {

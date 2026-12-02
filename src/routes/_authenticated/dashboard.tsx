@@ -1,10 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Gavel, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  StatusPill,
+  StatusText,
   Wordmark,
   Field,
   btnGhost,
@@ -151,12 +150,9 @@ function Dashboard() {
           </p>
         </section>
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <form onSubmit={createAuction} className="panel flex flex-col p-7 md:p-9">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet text-white">
-              <Gavel size={20} />
-            </span>
-            <h2 className="mt-5 font-anton text-4xl uppercase text-ink">Host an auction</h2>
+        <section className="grid gap-16 md:grid-cols-2">
+          <form onSubmit={createAuction} className="enter flex flex-col border-t-2 border-ink pt-8">
+            <h2 className="font-anton text-5xl uppercase text-ink">Host an auction</h2>
             <p className="mt-2 text-muted-foreground">
               You'll upload the player list as a CSV, set the rules and get a 6-letter code for
               captains.
@@ -171,16 +167,13 @@ function Dashboard() {
                 />
               </Field>
               <button disabled={loading || !newName.trim()} className={`${btnPrimary} w-full`}>
-                Create auction <ArrowRight size={16} />
+                Create auction
               </button>
             </div>
           </form>
 
-          <form onSubmit={joinAuction} className="panel flex flex-col p-7 md:p-9">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lilac text-violet-deep">
-              <Users size={20} />
-            </span>
-            <h2 className="mt-5 font-anton text-4xl uppercase text-ink">Join as captain</h2>
+          <form onSubmit={joinAuction} className="enter flex flex-col border-t-2 border-ink pt-8">
+            <h2 className="font-anton text-5xl uppercase text-ink">Join as captain</h2>
             <p className="mt-2 text-muted-foreground">
               Enter the code from the auctioneer. Your purse is set by the auctioneer.
             </p>
@@ -207,7 +200,7 @@ function Dashboard() {
                 disabled={loading || joinCode.trim().length !== 6 || !teamName.trim()}
                 className={`${btnGhost} w-full py-3`}
               >
-                Request a seat <ArrowRight size={16} />
+                Request a seat
               </button>
             </div>
           </form>
@@ -252,10 +245,10 @@ function RoomList({
               key={a.id}
               to="/auctions/$id"
               params={{ id: a.id }}
-              className="panel group flex flex-col p-5 transition hover:-translate-y-0.5 hover:border-violet/40"
+              className="press group flex flex-col hairline-t py-6"
             >
               <div className="flex items-center justify-between">
-                <StatusPill status={a.status} />
+                <StatusText status={a.status} />
                 <span className="font-mono text-sm text-violet-deep">{a.join_code}</span>
               </div>
               <h4 className="mt-6 font-anton text-3xl uppercase leading-tight text-ink">

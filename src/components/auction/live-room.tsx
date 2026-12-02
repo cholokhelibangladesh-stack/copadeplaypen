@@ -1,18 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  ChevronDown,
-  FileUp,
-  Gavel,
-  Pause,
-  Pencil,
-  Play,
-  RotateCcw,
-  SkipForward,
-  Undo2,
-  UserMinus,
-  Wallet,
-} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBDT, isUncapped, ordinal } from "@/lib/format";
 import {
@@ -25,30 +12,56 @@ import {
   type Bid,
   type Participant,
   type Player,
+  type Sponsor,
   type Team,
 } from "@/lib/auction-types";
 import { useServerNow } from "@/hooks/use-auction-room";
 import { Countdown } from "./countdown";
 import { PlayerDialog } from "./player-dialog";
 import { PlayersCard } from "./host-lobby";
-import { Money, btnGhost, btnPrimary, btnSoft } from "./brand";
+import { ResultAnnouncer } from "./announcer";
+import { SponsorBand, TitleSponsorMark } from "./sponsors";
+import {
+  Money,
+  RevealName,
+  RollingMoney,
+  btnGhost,
+  btnPrimary,
+  btnSoft,
+  btnText,
+  inputCls,
+} from "./brand";
 
 type Props = {
   auction: Auction;
   players: Player[];
   participants: Participant[];
   bids: Bid[];
+  sponsors: Sponsor[];
   names: Record<string, string>;
   isHost: boolean;
   userId: string;
   serverOffsetMs: number;
 };
 
+function useMediaQuery(q: string) {
+  const [match, setMatch] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setMatch(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [q]);
+  return match;
+}
+
 export function LiveRoom({
   auction,
   players,
   participants,
   bids,
+  sponsors,
   names,
   isHost,
   userId,
@@ -79,59 +92,80 @@ export function LiveRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auction.id, lotKey, isHost]);
 
-  const total = players.length;
+  const total = players.filter((p) => p.status !== "withdrawn").length;
   const sold = players.filter((p) => p.status === "sold").length;
-  const waiting = players.filter((p) => p.status === "pending").length;
 
   if (!player) {
     return (
-      <div className="panel p-12 text-center text-muted-foreground">Loading the next player…</div>
+      <p className="py-24 text-center font-mono text-sm uppercase tracking-[0.2em] text-muted-foreground">
+        Bringing up the next player
+      </p>
     );
   }
 
+  const bidPanel = myTeam && !isHost && (
+    <CaptainBid
+      auction={auction}
+      player={player}
+      team={myTeam}
+      serverOffsetMs={serverOffsetMs}
+      side={wide}
+    />
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-6">
+    <div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-14">
+        <div className="min-w-0">
           <Stage
             auction={auction}
             player={player}
             names={names}
+            sponsors={sponsors}
             serverOffsetMs={serverOffsetMs}
             onExpire={finalize}
             sold={sold}
             total={total}
-            waiting={waiting}
-            onEdit={isHost && auction.current_bid === null ? () => setEditing(player) : undefined}
+            isHost={isHost}
+            onEdit={() => setEditing(player)}
           />
-          {myTeam && !isHost && !wide && (
-            <CaptainPanel
+          {!wide && bidPanel}
+          <BidFeed bids={bids} names={names} userId={userId} />
+          {isHost && (
+            <HostDesk
               auction={auction}
               player={player}
-              team={myTeam}
-              serverOffsetMs={serverOffsetMs}
+              players={players}
+              teams={teams}
+              onEdit={setEditing}
+              part={wide ? "queue" : "all"}
             />
           )}
-          <BidLadder bids={bids} names={names} userId={userId} />
-          {myTeam && !isHost && <MySquad team={myTeam} />}
-          {isHost && <HostControls auction={auction} player={player} />}
         </div>
 
-        <aside className="min-w-0 space-y-6">
-          {myTeam && !isHost && wide && (
-            <CaptainPanel
+        <aside className="min-w-0 space-y-12">
+          {wide && bidPanel}
+          {wide && isHost && (
+            <HostDesk
               auction={auction}
               player={player}
-              team={myTeam}
-              serverOffsetMs={serverOffsetMs}
-              side
+              players={players}
+              teams={teams}
+              onEdit={setEditing}
+              part="controls"
             />
           )}
-          <TeamsBoard teams={teams} auction={auction} userId={userId} isHost={isHost} />
-          <QueuePanel auction={auction} players={players} isHost={isHost} onEdit={setEditing} />
+          <TeamsTable teams={teams} auction={auction} userId={userId} isHost={isHost} />
+          {myTeam && !isHost && <MySquad team={myTeam} />}
+          {!isHost && <QueueCount players={players} auction={auction} />}
         </aside>
       </div>
-      <ResultOverlay
+
+      <div className="mt-16">
+        <SponsorBand sponsors={sponsors} />
+      </div>
+
+      <ResultAnnouncer
         auction={auction}
         names={names}
         serverOffsetMs={serverOffsetMs}
@@ -146,90 +180,98 @@ export function LiveRoom({
   );
 }
 
-/* ---------------- The stage: everything about the player on the block ---------------- */
+/* ---------------- The stage ---------------- */
 function Stage({
   auction,
   player,
   names,
+  sponsors,
   serverOffsetMs,
   onExpire,
   sold,
   total,
-  waiting,
+  isHost,
   onEdit,
 }: {
   auction: Auction;
   player: Player;
   names: Record<string, string>;
+  sponsors: Sponsor[];
   serverOffsetMs: number;
   onExpire: () => void;
   sold: number;
   total: number;
-  waiting: number;
-  onEdit?: () => void;
+  isHost: boolean;
+  onEdit: () => void;
 }) {
   const facts = playerFacts(player);
   const photo = playerPhoto(player);
   const leader = auction.current_bidder ? (names[auction.current_bidder] ?? "Captain") : null;
-  const price = auction.current_bid ?? player.base_price;
-  const backTimes = player.reschedule_count + player.skip_count;
-  const capped = !isUncapped(player.max_price);
-  const toMax = capped ? Math.min(1, Number(price) / Number(player.max_price)) : 0;
+  const price = Number(auction.current_bid ?? player.base_price);
+  const canEdit = isHost && auction.current_bid === null;
 
   return (
-    <section className="stage-gradient relative overflow-hidden rounded-[2rem] p-6 text-white shadow-[0_40px_80px_-40px_rgba(75,47,214,0.8)] md:p-10">
-      <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
-      <div className="relative">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-white/18 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em]">
-            On the block
-          </span>
-          <span className="rounded-full bg-white/12 px-3 py-1 text-xs font-semibold">
-            Sold {sold}/{total} · {waiting} to go
+    <section
+      key={player.id}
+      className="relative overflow-hidden rounded-[28px] bg-violet text-white"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(180,190,255,0.45),rgba(124,92,255,0)_70%)]"
+      />
+      <div className="relative px-6 py-7 md:px-12 md:py-11">
+        <div className="enter flex flex-wrap items-center gap-x-6 gap-y-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/80">
+          <span>
+            Lot {String(sold + 1).padStart(2, "0")} of {String(total).padStart(2, "0")}
           </span>
           {player.appearances > 1 && (
-            <span className="rounded-full bg-[#ffd166] px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#3d2a00]">
-              {ordinal(player.appearances)} time up{backTimes > 0 ? ` · re-auction` : ""}
-            </span>
+            <span className="text-[#ffd37e]">{ordinal(player.appearances)} time on the block</span>
           )}
-          {onEdit && player.needs_reprice && (
-            <span className="rounded-full bg-[#ffd166] px-3 py-1 text-xs font-bold text-[#3d2a00]">
-              Max price not raised since last time
-            </span>
+          {canEdit && player.needs_reprice && (
+            <span className="text-[#ffd37e]">Max price not raised since he came back</span>
           )}
-          {onEdit && (
-            <button
-              onClick={onEdit}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-deep hover:bg-lilac"
-            >
-              <Pencil size={12} /> Edit prices
-            </button>
-          )}
+          <span className="ml-auto flex items-center gap-5">
+            {canEdit && (
+              <button
+                onClick={onEdit}
+                className="press rounded-full bg-white px-4 py-2 font-sans text-xs font-bold normal-case tracking-normal text-violet-deep hover:bg-lilac"
+              >
+                Edit prices
+              </button>
+            )}
+            <TitleSponsorMark sponsors={sponsors} />
+          </span>
         </div>
 
-        <div className="mt-6 flex items-start gap-6">
+        <div className="mt-8 flex items-start gap-8">
           {photo && (
             <img
               src={photo}
               alt={player.name}
-              className="hidden h-40 w-32 shrink-0 rounded-2xl object-cover ring-4 ring-white/25 md:block"
+              className="enter hidden h-48 w-36 shrink-0 rounded-2xl object-cover md:block"
+              style={{ ["--d" as string]: 1 }}
             />
           )}
           <div className="min-w-0 flex-1">
             <h2
-              key={player.id}
-              className="animate-pop-in break-words font-anton text-6xl uppercase leading-[0.9] tracking-tight md:text-8xl 2xl:text-9xl"
+              data-testid="stage-name"
+              data-name={player.name}
+              className="break-words font-anton text-[clamp(3.5rem,8.5vw,8.5rem)] uppercase leading-[0.88] tracking-tight"
             >
-              {player.name}
+              <RevealName text={player.name} />
             </h2>
             {facts.length > 0 && (
-              <dl className="mt-5 flex flex-wrap gap-2">
-                {facts.map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-white/14 px-3 py-2">
-                    <dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
+              <dl className="mt-7 flex flex-wrap gap-y-4">
+                {facts.map(([k, v], i) => (
+                  <div
+                    key={k}
+                    className="enter border-l border-white/25 pl-4 pr-8 first:border-l-0 first:pl-0"
+                    style={{ ["--d" as string]: i + 2 }}
+                  >
+                    <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/65">
                       {k}
                     </dt>
-                    <dd className="text-base font-semibold leading-tight">{v}</dd>
+                    <dd className="mt-1 text-lg font-semibold leading-tight">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -237,54 +279,55 @@ function Stage({
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-2 md:max-w-xl">
-          <Mini label="Base price" value={<Money value={player.base_price} />} />
-          <Mini label="Max price" value={<Money value={player.max_price} />} />
-          <Mini
-            label="Raise"
-            value={
-              <>
+        <dl className="enter mt-9 grid max-w-xl grid-cols-3" style={{ ["--d" as string]: 3 }}>
+          {[
+            ["Base", <Money key="b" value={player.base_price} />],
+            ["Max", <Money key="m" value={player.max_price} />],
+            [
+              "Raise",
+              <span key="r">
                 +<Money value={auction.bid_increment} />
-              </>
-            }
-          />
-        </div>
+              </span>,
+            ],
+          ].map(([k, v], i) => (
+            <div key={String(k)} className={i ? "border-l border-white/25 pl-5" : ""}>
+              <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/65">
+                {k}
+              </dt>
+              <dd className="mt-1 font-anton text-3xl leading-none md:text-4xl">{v}</dd>
+            </div>
+          ))}
+        </dl>
 
-        <div className="mt-6 grid grid-cols-[1fr_auto] items-end gap-4 border-t border-white/20 pt-6 md:mt-8 md:gap-8 md:pt-8">
+        <div className="mt-10 grid grid-cols-[1fr_auto] items-end gap-6 border-t border-white/20 pt-8 md:gap-10">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/75">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/75">
               {auction.current_bid === null ? "Opening price" : "Current bid"}
             </p>
+            <RollingMoney
+              testId="stage-price"
+              value={price}
+              className="block font-anton text-[clamp(3.75rem,9vw,9rem)] leading-[0.9] tabular-nums"
+            />
             <p
-              key={`${auction.current_bid}`}
-              className="animate-pop-in font-anton text-6xl leading-none tabular-nums md:text-9xl"
+              className="mt-4 text-lg font-semibold md:text-2xl"
+              data-testid="stage-leader"
+              data-leader={leader ?? ""}
             >
-              <Money value={price} />
-            </p>
-            <p className="mt-3 text-xl font-semibold md:text-2xl">
               {leader ? (
-                <>
-                  Leading:{" "}
-                  <span className="inline-block whitespace-nowrap rounded-lg bg-white px-2 py-0.5 text-violet-deep">
-                    {leader}
-                  </span>
-                </>
+                <span key={leader} className="digit-in">
+                  <span className="text-white/70">Leading </span>
+                  <span className="font-anton uppercase tracking-wide">{leader}</span>
+                </span>
               ) : (
-                <span className="text-white/75">No bids yet</span>
+                <span className="text-white/70">No bids yet</span>
               )}
             </p>
-            {capped && (
-              <div className="mt-4 max-w-md">
-                <div className="h-2 overflow-hidden rounded-full bg-white/20">
-                  <div
-                    className="h-full rounded-full bg-white transition-all duration-300"
-                    style={{ width: `${toMax * 100}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-white/75">
-                  Reaching the max price sends him to the back of the queue for a re-auction
-                </p>
-              </div>
+            {!isUncapped(player.max_price) && (
+              <p className="mt-3 text-sm text-white/70">
+                Reaching <Money value={player.max_price} /> sends him to the back of the queue for a
+                re-auction.
+              </p>
             )}
           </div>
           <Countdown
@@ -301,17 +344,8 @@ function Stage({
   );
 }
 
-function Mini({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white/12 px-4 py-3">
-      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{label}</p>
-      <p className="mt-0.5 font-anton text-2xl leading-tight md:text-3xl">{value}</p>
-    </div>
-  );
-}
-
-/* ---------------- Bid ladder ---------------- */
-function BidLadder({
+/* ---------------- Bid feed ---------------- */
+function BidFeed({
   bids,
   names,
   userId,
@@ -320,31 +354,31 @@ function BidLadder({
   names: Record<string, string>;
   userId: string;
 }) {
-  const sorted = [...bids].sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 12);
+  const sorted = [...bids].sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 8);
   return (
-    <section className="panel px-5 py-4">
-      <div className="flex items-center justify-between">
-        <p className="label-caps">Bids on this player</p>
-        <span className="text-xs text-muted-foreground">
-          {bids.length} bid{bids.length === 1 ? "" : "s"}
-        </span>
+    <section className="mt-10">
+      <div className="flex items-baseline justify-between">
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          Bids on this player
+        </h3>
+        <span className="font-mono text-[11px] text-muted-foreground">{bids.length}</span>
       </div>
       {sorted.length === 0 ? (
-        <p className="py-3 text-sm text-muted-foreground">
-          No bids yet. Opening bid is the base price.
-        </p>
+        <p className="mt-4 text-[15px] text-muted-foreground">Opening bid is the base price.</p>
       ) : (
-        <ol className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <ol className="mt-4 flex overflow-x-auto hairline-t">
           {sorted.map((b, i) => (
             <li
               key={b.id}
-              className={`shrink-0 rounded-xl px-3 py-2 ${i === 0 ? "animate-pop-in bg-violet text-white" : "bg-lilac-soft text-ink"}`}
+              className={`feed-in shrink-0 py-4 pr-8 ${i ? "border-l border-[var(--hair)] pl-6" : ""}`}
             >
-              <p className="font-anton text-xl leading-none">
+              <p
+                className={`font-anton text-2xl leading-none ${i === 0 ? "text-violet" : "text-silver-dim"}`}
+              >
                 <Money value={b.amount} />
               </p>
               <p
-                className={`mt-1 max-w-[9rem] truncate text-xs font-semibold ${i === 0 ? "text-white/85" : "text-muted-foreground"}`}
+                className={`mt-1.5 max-w-[10rem] truncate text-sm font-semibold ${i === 0 ? "text-ink" : "text-muted-foreground"}`}
               >
                 {b.user_id === userId ? "You" : (names[b.user_id] ?? "Captain")}
               </p>
@@ -356,31 +390,19 @@ function BidLadder({
   );
 }
 
-/* ---------------- Captain bid panel ---------------- */
-function useMediaQuery(q: string) {
-  const [match, setMatch] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setMatch(m.matches);
-    on();
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, [q]);
-  return match;
-}
-
-function CaptainPanel({
+/* ---------------- Captain: bid ---------------- */
+function CaptainBid({
   auction,
   player,
   team,
   serverOffsetMs,
-  side = false,
+  side,
 }: {
   auction: Auction;
   player: Player;
   team: Team;
   serverOffsetMs: number;
-  side?: boolean;
+  side: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const amount = nextBidAmount(auction, player);
@@ -388,7 +410,8 @@ function CaptainPanel({
   const full = team.roster.length >= auction.squad_size;
   const broke = amount > team.left;
   const hitsMax = !isUncapped(player.max_price) && amount >= Number(player.max_price);
-  // Short lock after every bid so simultaneous taps can't race the price.
+
+  // Short lock after every bid (and while a new player is revealed).
   const now = useServerNow(serverOffsetMs, 100);
   const coolUntil = auction.last_bid_at
     ? Date.parse(auction.last_bid_at) + auction.bid_cooldown_ms
@@ -409,13 +432,12 @@ function CaptainPanel({
     if (error) toast.error(errMsg(error));
   }, [disabled, auction.id, player.id, amount]);
 
-  // Space bar bids (when not typing in a field).
   const bidRef = useRef(bid);
   bidRef.current = bid;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.code !== "Space" || /input|textarea|select/i.test(t.tagName)) return;
+      if (e.code !== "Space" || /input|textarea|select|button/i.test(t.tagName)) return;
       e.preventDefault();
       bidRef.current();
     };
@@ -426,67 +448,77 @@ function CaptainPanel({
   const note = auction.paused
     ? "Paused by the auctioneer"
     : leading
-      ? "You're winning — wait for another bid"
+      ? "You hold the highest bid"
       : full
-        ? `Squad full (${auction.squad_size}). Release a player to bid again`
+        ? `Squad full at ${auction.squad_size}`
         : broke
           ? "Not enough purse left"
           : cooling
-            ? `Next bid opens in ${(coolLeft / 1000).toFixed(1)}s`
+            ? auction.current_bid === null
+              ? `Bidding opens in ${(coolLeft / 1000).toFixed(1)}s`
+              : `Next bid in ${(coolLeft / 1000).toFixed(1)}s`
             : hitsMax
-              ? "This bid hits the max price — player goes back to the queue"
-              : "Tap or press Space to bid";
+              ? "Hits the max price: he goes back to the queue"
+              : "Tap, or press Space";
+
+  const wrap = side
+    ? "enter"
+    : "sticky bottom-0 z-30 -mx-4 mt-8 border-t border-[var(--hair)] bg-[#f5f2ff]/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8";
 
   return (
-    <section
-      className={`panel overflow-hidden ${side ? "" : "sticky bottom-3 z-20 shadow-[0_24px_60px_-20px_rgba(45,30,120,0.45)]"}`}
-    >
-      <div
-        className={`grid items-center gap-4 p-3 md:gap-5 md:p-5 ${side ? "grid-cols-1" : "grid-cols-[1fr_auto]"}`}
-      >
+    <section className={wrap}>
+      {side && (
+        <h3 className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          Your bid
+        </h3>
+      )}
+      <div className={side ? "space-y-6" : "grid grid-cols-[1fr_auto] items-center gap-5"}>
         <button
           onClick={bid}
           disabled={disabled}
-          className={`relative overflow-hidden rounded-2xl px-5 py-4 text-left transition md:px-6 md:py-6 ${disabled ? "cursor-not-allowed bg-muted text-muted-foreground" : "bg-violet text-white shadow-[0_18px_40px_-18px_rgba(109,74,255,1)] hover:bg-violet-deep active:scale-[0.99]"}`}
+          data-testid="bid-button"
+          data-amount={amount}
+          className={`press w-full rounded-2xl px-6 py-5 text-left md:py-6 ${disabled ? "cursor-not-allowed bg-[#e4ddfb] text-[#8a84ad]" : "bg-violet text-white hover:bg-violet-deep"}`}
         >
-          <span className="block text-xs font-bold uppercase tracking-[0.18em] opacity-80">
-            {auction.current_bid === null ? "Open the bidding" : "Raise to"}
+          <span className="block font-mono text-[11px] uppercase tracking-[0.2em] opacity-80">
+            {auction.current_bid === null ? "Open at" : "Raise to"}
           </span>
-          <span className="mt-1 block font-anton text-5xl leading-none md:text-7xl">
-            {busy ? "…" : <Money value={amount} />}
-          </span>
-          <span className="mt-1.5 block text-xs font-semibold opacity-90 md:text-sm">{note}</span>
-          {cooling && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-1.5 bg-violet transition-[width] duration-100 ease-linear"
-              style={{ width: `${(1 - coolLeft / Math.max(1, auction.bid_cooldown_ms)) * 100}%` }}
-            />
-          )}
-        </button>
-        <div className={side ? "px-1" : "w-28 md:w-56"}>
-          <p className="label-caps flex items-center gap-1.5">
-            <Wallet size={12} /> {team.name}
-          </p>
-          <p
-            className={`mt-1 font-anton text-3xl md:text-4xl ${team.left < amount ? "text-destructive" : "text-ink"}`}
+          <span
+            key={amount}
+            className="digit-in mt-1 block font-anton text-5xl leading-none md:text-6xl"
           >
-            <Money value={team.left} />
-          </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-lilac">
-            <div
-              className="h-full rounded-full bg-violet"
-              style={{
-                width: `${Math.max(0, Math.min(100, (team.left / Math.max(1, team.purse)) * 100))}%`,
-              }}
+            {busy ? "Sending" : <Money value={amount} />}
+          </span>
+          <span className="mt-2 block text-sm font-semibold tabular-nums opacity-90">{note}</span>
+        </button>
+        <div
+          className={side ? "grid grid-cols-2 gap-6 hairline-t pt-5" : "w-28 text-right md:w-48"}
+        >
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Purse left
+            </p>
+            <RollingMoney
+              testId="purse-left"
+              value={team.left}
+              className={`block font-anton text-3xl leading-tight md:text-4xl ${team.left < amount ? "text-destructive" : "text-ink"}`}
             />
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            <span className="hidden md:inline">
-              Spent {formatBDT(team.spent)} of {formatBDT(team.purse)} ·{" "}
-            </span>
-            {team.roster.length}/{auction.squad_size} players
-          </p>
+          {side ? (
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                Squad
+              </p>
+              <p className="font-anton text-3xl leading-tight text-ink md:text-4xl">
+                {team.roster.length}
+                <span className="text-silver-dim">/{auction.squad_size}</span>
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {team.roster.length}/{auction.squad_size} players
+            </p>
+          )}
         </div>
       </div>
     </section>
@@ -503,33 +535,33 @@ function MySquad({ team }: { team: Team }) {
       return;
     const { error } = await supabase.rpc("release_player", { _player_id: p.id });
     if (error) toast.error(errMsg(error));
-    else toast.success(`${p.name} released · ${formatBDT(p.sold_price)} back in your purse`);
+    else toast.success(`${p.name} released. ${formatBDT(p.sold_price)} is back in your purse`);
   };
   return (
-    <section className="panel overflow-hidden">
-      <div className="flex items-center justify-between px-6 pt-5">
-        <p className="label-caps">Your squad · {team.name}</p>
-        <span className="text-sm font-semibold text-muted-foreground">
-          {team.roster.length} players
+    <section>
+      <div className="flex items-baseline justify-between">
+        <h3 className="font-anton text-3xl uppercase text-ink">Your squad</h3>
+        <span className="font-mono text-[11px] text-muted-foreground">
+          spent {formatBDT(team.spent)}
         </span>
       </div>
-      {team.roster.length === 0 && (
-        <p className="px-6 pb-5 pt-2 text-sm text-muted-foreground">
-          No players yet — win your first bid.
+      {team.roster.length === 0 ? (
+        <p className="mt-4 text-[15px] text-muted-foreground">
+          Win your first bid to start the squad.
         </p>
-      )}
-      {team.roster.length > 0 && (
-        <ul className="mt-3 divide-y divide-border border-t border-border">
-          {team.roster.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 px-6 py-2.5">
+      ) : (
+        <ul className="mt-4 hairline-t">
+          {team.roster.map((p, i) => (
+            <li
+              key={p.id}
+              className="enter flex items-center justify-between gap-3 hairline-b py-3"
+              style={{ ["--d" as string]: i }}
+            >
               <span className="truncate font-semibold text-ink">{p.name}</span>
-              <span className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-silver">{formatBDT(p.sold_price)}</span>
-                <button
-                  onClick={() => release(p)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
-                >
-                  <Undo2 size={13} /> Release
+              <span className="flex items-center gap-4">
+                <Money value={p.sold_price} className="font-anton text-xl text-silver" />
+                <button onClick={() => release(p)} className={btnText}>
+                  Release
                 </button>
               </span>
             </li>
@@ -540,100 +572,25 @@ function MySquad({ team }: { team: Team }) {
   );
 }
 
-/* ---------------- Auctioneer controls ---------------- */
-function HostControls({ auction, player }: { auction: Auction; player: Player }) {
-  const [adding, setAdding] = useState(false);
-  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok?: string) => {
-    const { error } = await fn();
-    if (error) toast.error(errMsg(error));
-    else if (ok) toast.success(ok);
-  };
-  const hasBid = auction.current_bid !== null;
-
+function QueueCount({ players, auction }: { players: Player[]; auction: Auction }) {
+  const waiting = players.filter(
+    (p) => p.status === "pending" && p.id !== auction.current_player_id,
+  ).length;
   return (
-    <section className="panel p-5 md:p-6">
-      <div className="flex items-center justify-between">
-        <p className="label-caps">Auctioneer controls</p>
-        <button
-          onClick={() => setAdding((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet hover:text-violet-deep"
-        >
-          <FileUp size={14} /> Add players
-        </button>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <button
-          className={`${btnPrimary} py-4`}
-          disabled={!hasBid}
-          onClick={() => run(() => supabase.rpc("sell_now", { _auction_id: auction.id }))}
-        >
-          <Gavel size={16} /> Sold now
-        </button>
-        <button
-          className={`${auction.paused ? btnPrimary : btnSoft} py-4`}
-          onClick={() =>
-            run(() =>
-              supabase.rpc("toggle_pause", { _auction_id: auction.id, _pause: !auction.paused }),
-            )
-          }
-        >
-          {auction.paused ? (
-            <>
-              <Play size={16} /> Resume
-            </>
-          ) : (
-            <>
-              <Pause size={16} /> Pause
-            </>
-          )}
-        </button>
-        <button
-          className={`${btnGhost} py-4`}
-          onClick={() => {
-            if (
-              hasBid &&
-              !confirm(
-                `Bids are in for ${player.name}. Skip anyway? He goes to the back of the queue and the bids are cleared.`,
-              )
-            )
-              return;
-            run(
-              () => supabase.rpc("skip_player", { _auction_id: auction.id }),
-              `${player.name} moved to the back of the queue`,
-            );
-          }}
-        >
-          <SkipForward size={16} /> Skip to back
-        </button>
-        <button
-          className={`${btnGhost} py-4 text-destructive`}
-          onClick={() => {
-            if (
-              !confirm(
-                `Remove ${player.name} from this auction entirely? You can restore him later from the queue panel.`,
-              )
-            )
-              return;
-            run(
-              () => supabase.rpc("withdraw_player", { _player_id: player.id }),
-              `${player.name} withdrawn`,
-            );
-          }}
-        >
-          <UserMinus size={16} /> Withdraw
-        </button>
-      </div>
-      {adding && (
-        <div className="mt-5">
-          <PlayersCard auction={auction} players={[]} compact />
-        </div>
-      )}
+    <section className="hairline-t pt-6">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        Still to come
+      </p>
+      <p className="mt-1 font-anton text-5xl text-ink">{waiting}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Names are revealed when the auctioneer calls them.
+      </p>
     </section>
   );
 }
 
-/* ---------------- Teams board ---------------- */
-function TeamsBoard({
+/* ---------------- Teams ---------------- */
+function TeamsTable({
   teams,
   auction,
   userId,
@@ -646,90 +603,81 @@ function TeamsBoard({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const release = async (p: Player) => {
-    if (!confirm(`Release ${p.name} from this team and refund ${formatBDT(p.sold_price)}?`)) return;
+    if (!confirm(`Release ${p.name} and refund ${formatBDT(p.sold_price)}?`)) return;
     const { error } = await supabase.rpc("release_player", { _player_id: p.id });
     if (error) toast.error(errMsg(error));
   };
   return (
-    <section className="panel overflow-hidden">
-      <div className="flex items-end justify-between p-5 pb-3">
-        <div>
-          <p className="label-caps">Squads</p>
-          <h3 className="mt-1 font-anton text-3xl uppercase text-ink">Teams</h3>
-        </div>
-        <span className="text-xs text-muted-foreground">{auction.squad_size} per team</span>
+    <section className="enter" style={{ ["--d" as string]: 2 }}>
+      <div className="flex items-baseline justify-between">
+        <h3 className="font-anton text-3xl uppercase text-ink">Teams</h3>
+        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          {auction.squad_size} per squad
+        </span>
       </div>
-      <ul className="divide-y divide-border">
+      <div className="mt-4 grid grid-cols-[1fr_auto_auto] gap-x-5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+        <span>Captain</span>
+        <span className="text-right">Squad</span>
+        <span className="w-20 text-right">{isHost ? "Purse" : ""}</span>
+      </div>
+      <ul className="mt-2 hairline-t">
         {teams.map((t) => {
           const mine = t.participant.user_id === userId;
           const leading = auction.current_bidder === t.participant.user_id;
           const showPurse = isHost || mine;
           const expanded = open === t.participant.id;
           return (
-            <li key={t.participant.id} className={leading ? "bg-lilac-soft" : ""}>
+            <li key={t.participant.id} className="hairline-b">
               <button
                 onClick={() => setOpen(expanded ? null : t.participant.id)}
-                className="flex w-full items-center gap-3 px-5 py-3 text-left"
+                aria-expanded={expanded}
+                key={leading ? `lead-${auction.lot_round}-${auction.current_bid}` : "idle"}
+                className={`press grid w-full grid-cols-[1fr_auto_auto] items-baseline gap-x-5 px-1 py-3.5 text-left ${leading ? "lead-wash" : ""}`}
               >
                 <span
-                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${leading ? "animate-pulse bg-violet" : "bg-[#d9d0ff]"}`}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-ink">
-                    {t.name}
-                    {mine && <span className="ml-1.5 text-xs font-bold text-violet">YOU</span>}
-                  </span>
-                  <span className="mt-1 flex gap-0.5">
-                    {Array.from({ length: auction.squad_size }).map((_, i) => (
-                      <span
-                        key={i}
-                        className={`h-1.5 flex-1 rounded-full ${i < t.roster.length ? "bg-violet" : "bg-lilac"}`}
-                      />
-                    ))}
-                  </span>
-                </span>
-                <span className="text-right">
-                  <span className="block text-sm font-bold text-ink">
-                    {t.roster.length}/{auction.squad_size}
-                  </span>
-                  {showPurse && (
-                    <span className="block text-xs font-semibold text-muted-foreground">
-                      {formatBDT(t.left)} left
+                  className={`truncate text-[15px] font-semibold ${leading ? "text-violet" : "text-ink"}`}
+                >
+                  {t.name}
+                  {mine && (
+                    <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.16em] text-violet">
+                      you
                     </span>
                   )}
                 </span>
-                <ChevronDown
-                  size={15}
-                  className={`shrink-0 text-silver-dim transition ${expanded ? "rotate-180" : ""}`}
-                />
+                <span className="font-mono text-sm tabular-nums text-ink">
+                  {t.roster.length}/{auction.squad_size}
+                </span>
+                <span className="w-20 text-right font-mono text-sm tabular-nums text-muted-foreground">
+                  {showPurse ? formatBDT(t.left).replace("৳ ", "") : ""}
+                </span>
               </button>
-              {expanded && (
-                <ul className="space-y-1 px-5 pb-3">
+              <div
+                className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+              >
+                <ul className="min-h-0 overflow-hidden">
                   {t.roster.length === 0 && (
-                    <li className="text-sm text-muted-foreground">No players yet</li>
+                    <li className="px-1 pb-3 text-sm text-muted-foreground">No players yet</li>
                   )}
                   {t.roster.map((p) => (
                     <li
                       key={p.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-border"
+                      className="flex items-center justify-between gap-2 px-1 pb-2.5 text-sm"
                     >
-                      <span className="truncate font-medium">{p.name}</span>
-                      <span className="flex items-center gap-2">
-                        <span className="font-semibold text-silver">{formatBDT(p.sold_price)}</span>
+                      <span className="truncate text-ink">{p.name}</span>
+                      <span className="flex items-center gap-3">
+                        <span className="font-mono tabular-nums text-muted-foreground">
+                          {formatBDT(p.sold_price)}
+                        </span>
                         {isHost && (
-                          <button
-                            onClick={() => release(p)}
-                            className="text-muted-foreground hover:text-destructive"
-                            aria-label={`Release ${p.name}`}
-                          >
-                            <Undo2 size={13} />
+                          <button onClick={() => release(p)} className={btnText}>
+                            Release
                           </button>
                         )}
                       </span>
                     </li>
                   ))}
                 </ul>
-              )}
+              </div>
             </li>
           );
         })}
@@ -738,159 +686,260 @@ function TeamsBoard({
   );
 }
 
-/* ---------------- Queue ---------------- */
-function QueuePanel({
+/* ---------------- Auctioneer desk ---------------- */
+function HostDesk({
   auction,
+  player,
   players,
-  isHost,
+  teams,
   onEdit,
+  part = "all",
 }: {
   auction: Auction;
+  player: Player;
   players: Player[];
-  isHost: boolean;
+  teams: Team[];
   onEdit: (p: Player) => void;
+  part?: "all" | "controls" | "queue";
 }) {
+  const [panel, setPanel] = useState<null | "assign" | "add">(null);
+  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok?: string) => {
+    const { error } = await fn();
+    if (error) toast.error(errMsg(error));
+    else if (ok) toast.success(ok);
+  };
+  const hasBid = auction.current_bid !== null;
   const upcoming = players.filter(
     (p) => p.status === "pending" && p.id !== auction.current_player_id,
   );
   const withdrawn = players.filter((p) => p.status === "withdrawn");
-  const restore = async (p: Player) => {
-    const { error } = await supabase.rpc("restore_player", { _player_id: p.id });
-    if (error) toast.error(errMsg(error));
-    else toast.success(`${p.name} back in the queue`);
-  };
 
   return (
-    <section className="panel overflow-hidden">
-      <div className="p-5 pb-3">
-        <p className="label-caps">Queue</p>
-        <h3 className="mt-1 font-anton text-3xl uppercase text-ink">Up next · {upcoming.length}</h3>
-        {!isHost && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            Names are revealed when the auctioneer calls them.
-          </p>
-        )}
-      </div>
-      {isHost && (
-        <ul className="max-h-[420px] divide-y divide-border overflow-y-auto border-t border-border">
-          {upcoming.length === 0 && (
-            <li className="px-5 py-4 text-sm text-muted-foreground">
-              This is the last player in the queue.
-            </li>
+    <section className={part === "controls" ? "enter" : "mt-12"}>
+      {part !== "queue" && (
+        <>
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            Auctioneer
+          </h3>
+          <div
+            className={`mt-4 grid grid-cols-2 gap-3 ${part === "controls" ? "" : "md:grid-cols-4"}`}
+          >
+            <button
+              className={`${btnPrimary} py-4`}
+              disabled={!hasBid}
+              onClick={() => run(() => supabase.rpc("sell_now", { _auction_id: auction.id }))}
+            >
+              Sold now
+            </button>
+            <button
+              className={`${auction.paused ? btnPrimary : btnSoft} py-4`}
+              onClick={() =>
+                run(() =>
+                  supabase.rpc("toggle_pause", {
+                    _auction_id: auction.id,
+                    _pause: !auction.paused,
+                  }),
+                )
+              }
+            >
+              {auction.paused ? "Resume" : "Pause"}
+            </button>
+            <button
+              className={`${btnGhost} py-4`}
+              onClick={() => {
+                if (
+                  hasBid &&
+                  !confirm(
+                    `Bids are in for ${player.name}. Skip anyway? He goes to the back of the queue and the bids are cleared.`,
+                  )
+                )
+                  return;
+                run(
+                  () => supabase.rpc("skip_player", { _auction_id: auction.id }),
+                  `${player.name} moved to the back of the queue`,
+                );
+              }}
+            >
+              Skip to back
+            </button>
+            <button
+              className={`${btnGhost} py-4`}
+              disabled={!hasBid}
+              onClick={() => {
+                if (!confirm(`Clear every bid on ${player.name} and start him again?`)) return;
+                run(() => supabase.rpc("reset_lot", { _auction_id: auction.id }), "Bidding reset");
+              }}
+            >
+              Reset bidding
+            </button>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
+            <button
+              className={btnText}
+              onClick={() => setPanel(panel === "assign" ? null : "assign")}
+            >
+              Hand to a captain
+            </button>
+            <button className={btnText} onClick={() => setPanel(panel === "add" ? null : "add")}>
+              Add players
+            </button>
+            <button
+              className={`${btnText} text-destructive`}
+              onClick={() => {
+                if (
+                  !confirm(
+                    `Take ${player.name} out of this auction? You can restore him from the queue.`,
+                  )
+                )
+                  return;
+                run(
+                  () => supabase.rpc("withdraw_player", { _player_id: player.id }),
+                  `${player.name} withdrawn`,
+                );
+              }}
+            >
+              Withdraw player
+            </button>
+          </div>
+          {panel === "assign" && (
+            <AssignForm
+              player={player}
+              teams={teams}
+              squad={auction.squad_size}
+              onDone={() => setPanel(null)}
+            />
           )}
-          {upcoming.map((p) => {
-            const back = p.reschedule_count + p.skip_count;
-            return (
-              <li key={p.id} className="flex items-center gap-3 px-5 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-ink">{p.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatBDT(p.base_price)} → {formatBDT(p.max_price)}
-                    {p.needs_reprice ? (
-                      <span className="ml-1.5 rounded bg-amber/15 px-1.5 py-0.5 font-bold text-amber">
-                        Set new max
-                      </span>
-                    ) : (
-                      back > 0 && (
-                        <span className="ml-1.5 rounded bg-lilac px-1.5 py-0.5 font-bold text-violet-deep">
-                          back ×{back}
-                        </span>
-                      )
-                    )}
-                  </p>
-                </div>
-                <button
-                  onClick={() => onEdit(p)}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-lilac hover:text-violet"
-                  aria-label={`Edit ${p.name}`}
-                >
-                  <Pencil size={15} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+          {panel === "add" && (
+            <div className="sheet-in mt-6">
+              <PlayersCard auction={auction} players={[]} compact />
+            </div>
+          )}
+        </>
       )}
-      {isHost && withdrawn.length > 0 && (
-        <div className="border-t border-border bg-lilac-soft px-5 py-3">
-          <p className="label-caps">Withdrawn</p>
-          <ul className="mt-2 space-y-1">
-            {withdrawn.map((p) => (
-              <li key={p.id} className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground line-through">{p.name}</span>
+      {part !== "controls" && (
+        <div className={part === "queue" ? "" : "mt-12"}>
+          <div className="flex items-baseline justify-between">
+            <h3 className="font-anton text-3xl uppercase text-ink">Up next</h3>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {upcoming.length} waiting
+            </span>
+          </div>
+          {upcoming.length === 0 ? (
+            <p className="mt-4 text-[15px] text-muted-foreground">
+              This is the last player in the queue.
+            </p>
+          ) : (
+            <ol className="mt-4 flex snap-x gap-0 overflow-x-auto pb-2 hairline-t">
+              {upcoming.map((p, i) => (
+                <li key={p.id} className="snap-start">
+                  <button
+                    onClick={() => onEdit(p)}
+                    className={`press block w-56 py-4 pr-6 text-left hover:text-violet ${i ? "border-l border-[var(--hair)] pl-5" : ""}`}
+                  >
+                    <span className="font-mono text-[10px] text-silver-dim">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="mt-1 block truncate font-semibold text-ink">{p.name}</span>
+                    <span className="mt-1 block font-mono text-xs tabular-nums text-muted-foreground">
+                      {formatBDT(p.base_price)} to {formatBDT(p.max_price)}
+                    </span>
+                    {p.needs_reprice ? (
+                      <span className="mt-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-amber">
+                        Set a new max
+                      </span>
+                    ) : p.reschedule_count + p.skip_count > 0 ? (
+                      <span className="mt-2 block font-mono text-[10px] uppercase tracking-[0.16em] text-violet">
+                        Back for round {p.reschedule_count + p.skip_count + 1}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {withdrawn.length > 0 && (
+            <div className="mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                Withdrawn
+              </span>
+              {withdrawn.map((p) => (
                 <button
-                  onClick={() => restore(p)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-violet"
+                  key={p.id}
+                  className={btnText}
+                  onClick={() =>
+                    run(
+                      () => supabase.rpc("restore_player", { _player_id: p.id }),
+                      `${p.name} is back in the queue`,
+                    )
+                  }
                 >
-                  <RotateCcw size={12} /> Restore
+                  Restore {p.name}
                 </button>
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>
   );
 }
 
-/* ---------------- Sold / re-queued announcement ---------------- */
-function ResultOverlay({
-  auction,
-  names,
-  serverOffsetMs,
-  userId,
+function AssignForm({
+  player,
+  teams,
+  squad,
+  onDone,
 }: {
-  auction: Auction;
-  names: Record<string, string>;
-  serverOffsetMs: number;
-  userId: string;
+  player: Player;
+  teams: Team[];
+  squad: number;
+  onDone: () => void;
 }) {
-  const r = auction.last_result;
-  const [visible, setVisible] = useState<string | null>(null);
-  useEffect(() => {
-    if (!r?.at) return;
-    const age = Date.now() + serverOffsetMs - Date.parse(r.at);
-    if (age > 6000) return;
-    setVisible(r.at);
-    const t = setTimeout(() => setVisible(null), 3200);
-    return () => clearTimeout(t);
-  }, [r?.at, serverOffsetMs]);
-
-  if (!r || visible !== r.at) return null;
-  const buyer = r.buyer ? (r.buyer === userId ? "You" : (names[r.buyer] ?? "Captain")) : "";
-  const tone = r.result === "sold" ? "bg-sold" : r.result === "requeued" ? "bg-amber" : "bg-violet";
+  const [captain, setCaptain] = useState("");
+  const [price, setPrice] = useState(String(player.base_price));
+  const eligible = teams.filter((t) => t.roster.length < squad);
+  const go = async () => {
+    const { error } = await supabase.rpc("assign_player", {
+      _player_id: player.id,
+      _captain: captain,
+      _price: Number(price),
+    });
+    if (error) return toast.error(errMsg(error));
+    toast.success(
+      `${player.name} handed to ${teams.find((t) => t.participant.user_id === captain)?.name}`,
+    );
+    onDone();
+  };
   return (
-    <div
-      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#1d1740]/30 p-6"
-      onClick={() => setVisible(null)}
-    >
-      <div className="animate-pop-in w-full max-w-2xl overflow-hidden rounded-[2rem] bg-white text-center shadow-2xl">
-        <div className={`${tone} py-3 font-anton text-2xl uppercase tracking-[0.2em] text-white`}>
-          {r.result === "sold" ? "Sold" : r.result === "requeued" ? "Max price reached" : "Skipped"}
-        </div>
-        <div className="px-8 py-8">
-          <p className="font-anton text-6xl uppercase leading-none text-ink md:text-7xl">
-            {r.player_name}
-          </p>
-          {r.result === "sold" && (
-            <p className="mt-4 text-2xl font-semibold text-ink">
-              to <span className="text-violet">{buyer}</span> for{" "}
-              <Money value={r.amount} className="font-anton text-4xl" />
-            </p>
-          )}
-          {r.result === "requeued" && (
-            <p className="mt-4 text-xl font-semibold text-muted-foreground">
-              Back to the end of the queue. The auctioneer sets a higher max price for the
-              re-auction.
-            </p>
-          )}
-          {r.result === "skipped" && (
-            <p className="mt-4 text-xl font-semibold text-muted-foreground">
-              Moved to the back of the queue
-            </p>
-          )}
-        </div>
-      </div>
+    <div className="sheet-in mt-6 grid gap-5 rounded-2xl bg-white/70 p-6 md:grid-cols-[1fr_140px_auto] md:items-end">
+      <label className="block">
+        <span className="label-caps">Captain</span>
+        <select
+          className={`${inputCls} mt-2`}
+          value={captain}
+          onChange={(e) => setCaptain(e.target.value)}
+        >
+          <option value="">Choose…</option>
+          {eligible.map((t) => (
+            <option key={t.participant.id} value={t.participant.user_id}>
+              {t.name} · {formatBDT(t.left)} left
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className="label-caps">Price (k)</span>
+        <input
+          className={`${inputCls} mt-2`}
+          type="number"
+          min={0}
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+      </label>
+      <button className={btnPrimary} disabled={!captain} onClick={go}>
+        Hand over
+      </button>
     </div>
   );
 }

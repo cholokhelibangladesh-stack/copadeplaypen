@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Auction, Bid, Participant, Player } from "@/lib/auction-types";
+import type { Auction, Bid, Participant, Player, Sponsor } from "@/lib/auction-types";
+
+const HEARTBEAT_MS = 3000;
 
 /**
  * Live state for one auction room.
  *
- * v1 re-downloaded the whole room (auction, players, captains, bids,
- * profiles) on every single realtime event. With ten captains bidding,
- * each bid fanned out into dozens of queries per screen and responses
- * arrived out of order, overwriting fresh data with stale data — the
- * "freeze" and the wrong-team assignments.
+ * Two channels keep every screen identical:
+ *  1. Realtime row changes are applied instantly as they arrive.
+ *  2. A heartbeat asks the database for the room's revision number every
+ *     3 seconds (one tiny query). Every change in the room bumps that
+ *     number, so if a realtime message was ever missed (weak Wi-Fi, a
+ *     phone waking up) the screen notices within 3 seconds and reloads.
  *
- * v2 applies each realtime row change directly to local state, and only
- * does a full refresh on (re)connect, on tab focus and every 20 seconds
- * as a safety net. Stale full refreshes are discarded by sequence number.
+ * A reload that comes back older than what realtime already delivered is
+ * thrown away, so the screen can never jump backwards.
  */
 export function useAuctionRoom(id: string) {
   const [auction, setAuction] = useState<Auction | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [bids, setBids] = useState<Bid[]>([]);
+  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
   const [profileNames, setProfileNames] = useState<Record<string, string>>({});
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [connected, setConnected] = useState(false);
@@ -27,13 +30,24 @@ export function useAuctionRoom(id: string) {
 
   const seq = useRef(0);
   const lotRef = useRef<number>(-1);
+  const seenRev = useRef<number>(-1);
+  const loadedRev = useRef<number>(-1);
+  const loading = useRef(false);
   const knownProfiles = useRef<Set<string>>(new Set());
 
+  /** Clock alignment: take the fastest of several round trips. */
   const syncClock = useCallback(async () => {
-    const t0 = Date.now();
-    const { data } = await supabase.rpc("get_server_time");
-    const t1 = Date.now();
-    if (data) setServerOffsetMs(Date.parse(data as string) - (t0 + (t1 - t0) / 2));
+    let best: { rtt: number; offset: number } | null = null;
+    for (let i = 0; i < 4; i++) {
+      const t0 = Date.now();
+      const { data } = await supabase.rpc("get_server_time");
+      const t1 = Date.now();
+      if (!data) continue;
+      const rtt = t1 - t0;
+      const offset = Date.parse(data as string) - (t0 + rtt / 2);
+      if (!best || rtt < best.rtt) best = { rtt, offset };
+    }
+    if (best) setServerOffsetMs(best.offset);
   }, []);
 
   const fetchProfiles = useCallback(async (ids: string[]) => {
@@ -54,37 +68,53 @@ export function useAuctionRoom(id: string) {
 
   const loadAll = useCallback(async () => {
     const mine = ++seq.current;
-    const { data: a } = await supabase.from("auctions").select("*").eq("id", id).maybeSingle();
-    if (mine !== seq.current) return;
-    if (!a) {
+    loading.current = true;
+    try {
+      const { data: a } = await supabase.from("auctions").select("*").eq("id", id).maybeSingle();
+      if (mine !== seq.current) return;
+      if (!a) {
+        setLoaded(true);
+        return;
+      }
+      const auc = a as unknown as Auction;
+      const [{ data: pl }, { data: pa }, { data: b }, { data: sp }] = await Promise.all([
+        supabase.from("players").select("*").eq("auction_id", id).order("position"),
+        supabase.from("participants").select("*").eq("auction_id", id),
+        supabase
+          .from("bids")
+          .select("*")
+          .eq("auction_id", id)
+          .eq("lot_round", auc.lot_round)
+          .order("amount", { ascending: false })
+          .limit(40),
+        supabase.from("auction_sponsors").select("*").eq("auction_id", id).order("position"),
+      ]);
+      if (mine !== seq.current) return;
+      // Realtime already showed something newer while we were loading: discard.
+      if (Number(auc.rev) < seenRev.current) return;
+      seenRev.current = Number(auc.rev);
+      loadedRev.current = Number(auc.rev);
+      lotRef.current = auc.lot_round;
+      setAuction(auc);
+      setPlayers((pl ?? []) as unknown as Player[]);
+      setParticipants((pa ?? []) as unknown as Participant[]);
+      setBids((b ?? []) as unknown as Bid[]);
+      setSponsors(
+        ((sp ?? []) as Omit<Sponsor, "url">[]).map((s) => ({
+          ...s,
+          url: supabase.storage.from("sponsor-logos").getPublicUrl(s.image_path).data.publicUrl,
+        })),
+      );
       setLoaded(true);
-      return;
+      fetchProfiles([auc.host_id, ...((pa ?? []) as { user_id: string }[]).map((p) => p.user_id)]);
+    } finally {
+      if (mine === seq.current) loading.current = false;
     }
-    const auc = a as unknown as Auction;
-    const [{ data: pl }, { data: pa }, { data: b }] = await Promise.all([
-      supabase.from("players").select("*").eq("auction_id", id).order("position"),
-      supabase.from("participants").select("*").eq("auction_id", id),
-      supabase
-        .from("bids")
-        .select("*")
-        .eq("auction_id", id)
-        .eq("lot_round", auc.lot_round)
-        .order("amount", { ascending: false })
-        .limit(40),
-    ]);
-    if (mine !== seq.current) return;
-    lotRef.current = auc.lot_round;
-    setAuction(auc);
-    setPlayers((pl ?? []) as unknown as Player[]);
-    setParticipants((pa ?? []) as unknown as Participant[]);
-    setBids((b ?? []) as unknown as Bid[]);
-    setLoaded(true);
-    fetchProfiles([auc.host_id, ...((pa ?? []) as { user_id: string }[]).map((p) => p.user_id)]);
   }, [id, fetchProfiles]);
 
   useEffect(() => {
     syncClock();
-    const clock = setInterval(syncClock, 60_000);
+    const clock = setInterval(syncClock, 30_000);
 
     const upsert = <T extends { id: string }>(list: T[], row: T) => {
       const i = list.findIndex((x) => x.id === row.id);
@@ -101,6 +131,8 @@ export function useAuctionRoom(id: string) {
         { event: "UPDATE", schema: "public", table: "auctions", filter: `id=eq.${id}` },
         (payload) => {
           const row = payload.new as unknown as Auction;
+          if (Number(row.rev) < seenRev.current) return; // out-of-order message
+          seenRev.current = Number(row.rev);
           setAuction((prev) => (prev ? { ...prev, ...row } : row));
           if (row.lot_round !== lotRef.current) {
             lotRef.current = row.lot_round;
@@ -145,6 +177,13 @@ export function useAuctionRoom(id: string) {
           );
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "auction_sponsors", filter: `auction_id=eq.${id}` },
+        () => {
+          loadAll();
+        },
+      )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
           setConnected(true);
@@ -154,9 +193,22 @@ export function useAuctionRoom(id: string) {
           setConnected(false);
       });
 
-    const safety = setInterval(() => {
-      if (document.visibilityState === "visible") loadAll();
-    }, 20_000);
+    // Heartbeat: one tiny query; reload only when the room has moved on.
+    const beat = setInterval(async () => {
+      if (document.visibilityState !== "visible" || loading.current) return;
+      const { data, error } = await supabase
+        .from("auctions")
+        .select("rev")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) {
+        setConnected(false);
+        return;
+      }
+      const rev = Number((data as { rev?: number } | null)?.rev ?? -1);
+      if (rev !== loadedRev.current) loadAll();
+    }, HEARTBEAT_MS);
+
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         loadAll();
@@ -168,7 +220,7 @@ export function useAuctionRoom(id: string) {
 
     return () => {
       clearInterval(clock);
-      clearInterval(safety);
+      clearInterval(beat);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onVisible);
       supabase.removeChannel(ch);
@@ -194,6 +246,7 @@ export function useAuctionRoom(id: string) {
     players: sortedPlayers,
     participants,
     bids,
+    sponsors,
     names,
     serverOffsetMs,
     connected,
