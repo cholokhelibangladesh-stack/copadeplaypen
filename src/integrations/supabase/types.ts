@@ -26,6 +26,18 @@ export type Database = {
           paused: boolean
           paused_at: string | null
           status: string
+          bid_increment: number
+          countdown_seconds: number
+          squad_size: number
+          default_purse: number
+          bid_cooldown_ms: number
+          last_bid_at: string | null
+          lot_round: number
+          lot_deadline: string | null
+          lot_remaining_ms: number | null
+          current_bid: number | null
+          current_bidder: string | null
+          last_result: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -39,6 +51,18 @@ export type Database = {
           paused?: boolean
           paused_at?: string | null
           status?: string
+          bid_increment?: number
+          countdown_seconds?: number
+          squad_size?: number
+          default_purse?: number
+          bid_cooldown_ms?: number
+          last_bid_at?: string | null
+          lot_round?: number
+          lot_deadline?: string | null
+          lot_remaining_ms?: number | null
+          current_bid?: number | null
+          current_bidder?: string | null
+          last_result?: Json | null
         }
         Update: {
           created_at?: string
@@ -51,6 +75,18 @@ export type Database = {
           paused?: boolean
           paused_at?: string | null
           status?: string
+          bid_increment?: number
+          countdown_seconds?: number
+          squad_size?: number
+          default_purse?: number
+          bid_cooldown_ms?: number
+          last_bid_at?: string | null
+          lot_round?: number
+          lot_deadline?: string | null
+          lot_remaining_ms?: number | null
+          current_bid?: number | null
+          current_bidder?: string | null
+          last_result?: Json | null
         }
         Relationships: []
       }
@@ -62,6 +98,7 @@ export type Database = {
           id: string
           player_id: string
           user_id: string
+          lot_round: number
         }
         ComputedFields: never
         Insert: {
@@ -71,6 +108,7 @@ export type Database = {
           id?: string
           player_id: string
           user_id: string
+          lot_round?: number
         }
         Update: {
           amount?: number
@@ -79,6 +117,7 @@ export type Database = {
           id?: string
           player_id?: string
           user_id?: string
+          lot_round?: number
         }
         Relationships: [
           {
@@ -105,6 +144,7 @@ export type Database = {
           joined_at: string
           user_id: string
           wallet: number
+          display_name: string | null
         }
         ComputedFields: never
         Insert: {
@@ -114,6 +154,7 @@ export type Database = {
           joined_at?: string
           user_id: string
           wallet?: number
+          display_name?: string | null
         }
         Update: {
           approved?: boolean
@@ -122,6 +163,7 @@ export type Database = {
           joined_at?: string
           user_id?: string
           wallet?: number
+          display_name?: string | null
         }
         Relationships: [
           {
@@ -146,6 +188,10 @@ export type Database = {
           sold_price: number | null
           sold_to: string | null
           status: string
+          details: Json
+          skip_count: number
+          appearances: number
+          needs_reprice: boolean
         }
         ComputedFields: never
         Insert: {
@@ -160,6 +206,10 @@ export type Database = {
           sold_price?: number | null
           sold_to?: string | null
           status?: string
+          details?: Json
+          skip_count?: number
+          appearances?: number
+          needs_reprice?: boolean
         }
         Update: {
           auction_id?: string
@@ -173,6 +223,10 @@ export type Database = {
           sold_price?: number | null
           sold_to?: string | null
           status?: string
+          details?: Json
+          skip_count?: number
+          appearances?: number
+          needs_reprice?: boolean
         }
         Relationships: [
           {
@@ -222,16 +276,58 @@ export type Database = {
           status: string
         }[]
       }
-      place_bid: {
-        Args: { _auction_id: string; _player_id: string }
-        Returns: undefined
-      }
-      release_player: { Args: { _player_id: string }; Returns: undefined }
-      reschedule_player: { Args: { _player_id: string }; Returns: undefined }
       toggle_pause: {
         Args: { _auction_id: string; _pause: boolean }
         Returns: undefined
       }
+      delete_player: { Args: { _player_id: string }; Returns: undefined }
+      finalize_lot: {
+        Args: { _auction_id: string; _lot_round?: number }
+        Returns: Json
+      }
+      import_players: {
+        Args: { _auction_id: string; _replace?: boolean; _rows: Json }
+        Returns: number
+      }
+      place_bid: {
+        Args: { _auction_id: string; _expected?: number; _player_id: string }
+        Returns: Json
+      }
+      release_player: { Args: { _player_id: string }; Returns: Json }
+      restore_player: { Args: { _player_id: string }; Returns: undefined }
+      sell_now: { Args: { _auction_id: string }; Returns: Json }
+      set_captain_purse: {
+        Args: { _participant_id: string; _wallet: number }
+        Returns: undefined
+      }
+      skip_player: { Args: { _auction_id: string }; Returns: Json }
+      sort_players_alphabetically: {
+        Args: { _auction_id: string }
+        Returns: undefined
+      }
+      start_auction: { Args: { _auction_id: string }; Returns: undefined }
+      update_auction_settings: {
+        Args: {
+          _auction_id: string
+          _bid_increment: number
+          _countdown_seconds: number
+          _default_purse: number
+          _bid_cooldown_ms: number
+          _squad_size: number
+        }
+        Returns: undefined
+      }
+      update_player: {
+        Args: {
+          _base_price: number
+          _details?: Json
+          _max_price: number
+          _name: string
+          _player_id: string
+        }
+        Returns: undefined
+      }
+      withdraw_player: { Args: { _player_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
