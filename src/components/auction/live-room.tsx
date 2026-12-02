@@ -419,6 +419,14 @@ function CaptainBid({
   const coolLeft = Math.max(0, coolUntil - now);
   const cooling = coolLeft > 0;
   const disabled = busy || auction.paused || leading || full || broke || cooling;
+  // Compact clock for the phone bar, where the big timer may be off-screen.
+  const total = auction.countdown_seconds * 1000;
+  const clockMs = auction.paused
+    ? Math.min(total, auction.lot_remaining_ms ?? total)
+    : auction.lot_deadline
+      ? Math.min(total, Math.max(0, Date.parse(auction.lot_deadline) - now))
+      : total;
+  const clockSecs = Math.ceil(clockMs / 1000);
 
   const bid = useCallback(async () => {
     if (disabled) return;
@@ -516,7 +524,13 @@ function CaptainBid({
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">
-              {team.roster.length}/{auction.squad_size} players
+              <span
+                key={clockSecs}
+                className={`digit-in mr-1 font-anton text-base ${auction.lot_deadline && clockSecs <= 3 ? "text-amber" : "text-ink"}`}
+              >
+                {String(clockSecs).padStart(2, "0")}s
+              </span>
+              · {team.roster.length}/{auction.squad_size}
             </p>
           )}
         </div>
