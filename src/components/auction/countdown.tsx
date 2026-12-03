@@ -9,9 +9,12 @@ type Props = {
   serverOffsetMs: number;
   /** Called when the clock hits zero, then every 2.5s until the lot changes. */
   onExpire?: () => void;
-  size?: "md" | "lg";
 };
 
+/**
+ * Every screen counts down to the same server deadline, corrected for its
+ * own clock drift, so all captains see the same second at the same time.
+ */
 export function Countdown({
   deadline,
   remainingMs,
@@ -19,15 +22,14 @@ export function Countdown({
   total,
   serverOffsetMs,
   onExpire,
-  size = "lg",
 }: Props) {
   const now = useServerNow(serverOffsetMs, 100);
   const running = !!deadline && !paused;
-  // The deadline includes the short post-bid lock, so the clock holds at full until it ends.
+  // The deadline includes the short pause after a bid, so the clock holds at full until it ends.
   const msLeft = running
     ? Math.min(total * 1000, Math.max(0, Date.parse(deadline!) - now))
     : paused && remainingMs !== null
-      ? remainingMs
+      ? Math.min(total * 1000, remainingMs)
       : total * 1000;
   const secs = Math.ceil(msLeft / 1000);
   const frac = Math.max(0, Math.min(1, msLeft / (total * 1000)));
@@ -43,50 +45,62 @@ export function Countdown({
     return () => clearInterval(t);
   }, [expired, deadline]);
 
-  const dim = size === "lg" ? "h-28 w-28 md:h-48 md:w-48" : "h-24 w-24";
-  const r = 45;
+  const r = 46;
   const c = 2 * Math.PI * r;
+  const caption = paused
+    ? "Paused"
+    : !deadline
+      ? "Waiting for the first bid"
+      : expired
+        ? "Going, gone"
+        : "Seconds";
   return (
-    <div className="flex flex-col items-center">
-      <div className={`relative ${dim}`}>
-        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+    <div
+      className="flex flex-col items-center"
+      data-testid="countdown"
+      data-ms={Math.round(msLeft)}
+      data-secs={secs}
+      role="timer"
+      aria-live="off"
+      aria-label={`${secs} seconds left`}
+    >
+      <div className="relative h-28 w-28 md:h-44 md:w-44">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle
             cx="50"
             cy="50"
             r={r}
             fill="none"
-            stroke="rgba(255,255,255,0.22)"
-            strokeWidth="6"
+            stroke="rgba(255,255,255,0.18)"
+            strokeWidth="1.5"
           />
           <circle
             cx="50"
             cy="50"
             r={r}
             fill="none"
-            strokeWidth="6"
+            strokeWidth="3"
             strokeLinecap="round"
-            stroke={urgent ? "#ffd166" : "#ffffff"}
+            stroke={urgent ? "#ffd37e" : "#ffffff"}
             strokeDasharray={c}
             strokeDashoffset={c * (1 - frac)}
-            style={{ transition: "stroke-dashoffset 100ms linear" }}
+            style={{ transition: "stroke-dashoffset 100ms linear, stroke 300ms ease" }}
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
           <span
-            className={`font-anton tabular-nums leading-none ${size === "lg" ? "text-5xl md:text-8xl" : "text-4xl"} ${urgent ? "text-[#ffd166]" : "text-white"}`}
+            key={secs}
+            className={`digit-in font-anton text-5xl leading-none tabular-nums md:text-8xl ${urgent ? "text-[#ffd37e]" : "text-white"}`}
           >
             {String(secs).padStart(2, "0")}
           </span>
         </div>
       </div>
-      <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/80 md:text-xs">
-        {paused
-          ? "Paused"
-          : !deadline
-            ? "Waiting for first bid"
-            : expired
-              ? "Going… gone"
-              : "Seconds left"}
+      <p
+        key={caption}
+        className="digit-in mt-3 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/75 md:text-[11px]"
+      >
+        {caption}
       </p>
     </div>
   );

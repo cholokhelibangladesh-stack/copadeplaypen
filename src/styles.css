@@ -223,3 +223,78 @@
   animation: drift-grid 20s linear infinite;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 40%, transparent 100%);
 }
+
+/* =====================================================================
+   Season IV motion system
+   One easing family, short durations, and every effect switches off for
+   people who ask their device for reduced motion.
+   ===================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --hair: rgba(36, 26, 92, 0.12);
+}
+
+@utility hairline-t { border-top: 1px solid var(--hair); }
+@utility hairline-b { border-bottom: 1px solid var(--hair); }
+@utility font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* press feedback for every button and link that acts */
+.press { transition: transform 160ms var(--ease-out), background-color 200ms ease, color 200ms ease, opacity 200ms ease, border-color 200ms ease; }
+.press:active:not(:disabled) { transform: scale(0.97); }
+
+/* staggered section entrance: style="--d: 2" delays by 2 steps */
+@keyframes enter-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.enter { animation: enter-up 640ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 70ms); }
+
+/* player name: each word slides up out of a mask */
+@keyframes mask-up { from { transform: translateY(105%); } to { transform: none; } }
+.mask-word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.04em; }
+.mask-word > span { display: inline-block; animation: mask-up 720ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms); }
+
+/* a figure that just changed */
+@keyframes digit-in { from { opacity: 0; transform: translateY(-40%); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.digit-in { display: inline-block; animation: digit-in 380ms var(--ease-out) both; }
+
+/* new line in the bid feed */
+@keyframes feed-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+.feed-in { animation: feed-in 420ms var(--ease-out) both; }
+
+/* leader row wash */
+@keyframes lead-wash { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+.lead-wash { background-image: linear-gradient(90deg, rgba(124, 92, 255, 0.12), rgba(124, 92, 255, 0.04)); background-repeat: no-repeat; animation: lead-wash 520ms var(--ease-out) both; }
+
+/* sold lower-third */
+@keyframes strip-in { 0% { transform: translateY(110%); } 12% { transform: none; } 88% { transform: none; } 100% { transform: translateY(110%); } }
+.strip { animation: strip-in 3600ms var(--ease-in-out) both; }
+
+/* dialogs and drawers */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
+.sheet-in { animation: sheet-in 360ms var(--ease-out) both; }
+
+/* ---------------- big-buy celebration ---------------- */
+@keyframes curtain { 0% { clip-path: inset(100% 0 0 0); } 9% { clip-path: inset(0 0 0 0); } 91% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 100% 0); } }
+@keyframes beam-sweep { 0% { transform: rotate(var(--from)) ; opacity: 0; } 15% { opacity: 1; } 100% { transform: rotate(var(--to)); opacity: 0.85; } }
+@keyframes letter-rise { from { opacity: 0; transform: translateY(0.6em) rotate(4deg); } to { opacity: 1; transform: none; } }
+@keyframes rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes shard { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 8% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+@keyframes type-in { from { letter-spacing: 1.2em; opacity: 0; } to { opacity: 1; } }
+@keyframes glow-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.9; } }
+.celebrate { animation: curtain 5600ms var(--ease-in-out) both; }
+.celebrate .beam { animation: beam-sweep 2400ms var(--ease-out) both; transform-origin: 50% 0; }
+.celebrate .letter { display: inline-block; animation: letter-rise 620ms var(--ease-out) both; animation-delay: calc(500ms + var(--i) * 45ms); }
+.celebrate .rule { transform-origin: left; animation: rule-draw 700ms var(--ease-out) both; animation-delay: 1500ms; }
+.celebrate .shard { position: absolute; left: 50%; top: 46%; animation: shard 1900ms var(--ease-out) both; animation-delay: calc(650ms + var(--i) * 12ms); }
+.celebrate .kicker { animation: type-in 900ms var(--ease-out) both; animation-delay: 250ms; }
+.celebrate .late { animation: enter-up 640ms var(--ease-out) both; animation-delay: var(--late, 1700ms); }
+.celebrate .halo { animation: glow-pulse 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .mask-word > span, .digit-in, .feed-in, .lead-wash, .sheet-in,
+  .celebrate .beam, .celebrate .letter, .celebrate .rule, .celebrate .shard, .celebrate .kicker, .celebrate .late, .celebrate .halo {
+    animation: none !important;
+  }
+  .strip { animation-duration: 3600ms; animation-timing-function: steps(1); }
+  .celebrate { animation: curtain 5600ms steps(1) both; }
+  .press:active:not(:disabled) { transform: none; }
+}

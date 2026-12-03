@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      auction_sponsors: {
+        Row: {
+          auction_id: string
+          created_at: string
+          id: string
+          image_path: string
+          name: string
+          position: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          auction_id: string
+          created_at?: string
+          id?: string
+          image_path: string
+          name?: string
+          position?: number
+          tier?: string
+        }
+        Update: {
+          auction_id?: string
+          created_at?: string
+          id?: string
+          image_path?: string
+          name?: string
+          position?: number
+          tier?: string
+        }
+        Relationships: []
+      }
       auctions: {
         Row: {
           created_at: string
@@ -31,6 +62,8 @@ export type Database = {
           squad_size: number
           default_purse: number
           bid_cooldown_ms: number
+          marquee_price: number
+          rev: number
           last_bid_at: string | null
           lot_round: number
           lot_deadline: string | null
@@ -56,6 +89,8 @@ export type Database = {
           squad_size?: number
           default_purse?: number
           bid_cooldown_ms?: number
+          marquee_price?: number
+          rev?: number
           last_bid_at?: string | null
           lot_round?: number
           lot_deadline?: string | null
@@ -80,6 +115,8 @@ export type Database = {
           squad_size?: number
           default_purse?: number
           bid_cooldown_ms?: number
+          marquee_price?: number
+          rev?: number
           last_bid_at?: string | null
           lot_round?: number
           lot_deadline?: string | null
@@ -313,6 +350,7 @@ export type Database = {
           _countdown_seconds: number
           _default_purse: number
           _bid_cooldown_ms: number
+          _marquee_price: number
           _squad_size: number
         }
         Returns: undefined
@@ -326,6 +364,11 @@ export type Database = {
           _player_id: string
         }
         Returns: undefined
+      }
+      reset_lot: { Args: { _auction_id: string }; Returns: undefined }
+      assign_player: {
+        Args: { _captain: string; _player_id: string; _price: number }
+        Returns: Json
       }
       withdraw_player: { Args: { _player_id: string }; Returns: undefined }
     }
